@@ -14,7 +14,9 @@ class ApiUtils
 {
   public:
     static String httpGETRequest(const char *url);
+    static String httpPOSTRequest(const char *url);
     static void getJsonFromServer(JsonDocument *doc, const char *url);
+    static void registerDevice(JsonDocument *doc, const char *url);
   private:
 };
 

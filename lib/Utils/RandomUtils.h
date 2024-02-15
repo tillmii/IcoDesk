@@ -12,6 +12,7 @@ class RandomUtils
 {
   public:
     static unsigned int convertHexStringTo16BitColor(const char *hexStr);
+    static char* concat(const char* str1, const char* str2);
   private:
 };
 

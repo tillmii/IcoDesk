@@ -1,5 +1,9 @@
 #include <header.h>
 
+#include <string>
+
+#include <Preferences.h>
+
 #include "ApiUtils.h"
 #include "RandomUtils.h"
 #include "TextUtils.h"
@@ -12,6 +16,13 @@
 
 // Helper function
 #define sign(x) ({ __typeof__(x) _x = (x); _x < 0 ? -1 : _x ? 1 : 0; })
+
+// Persistent storage
+Preferences preferences;
+String uuid;
+
+// Server
+const char* url = "http://192.168.188.24:3000";
 
 // Display
 #define TFT_CS 5
@@ -36,7 +47,7 @@ AiEsp32RotaryEncoder rotaryEncoder = AiEsp32RotaryEncoder(ROTARY_ENCODER_A_PIN, 
 /*                      Modules - Initialize modules here                     */
 /* -------------------------------------------------------------------------- */
 
-StaticJsonDocument<1024> config;
+StaticJsonDocument<512> config;
 unsigned int colors[4];
 
 uint8_t _currentModule = 0;
@@ -132,8 +143,6 @@ void IRAM_ATTR readEncoderISR()
 void drawInitializationScreen()
 {
   tft.fillScreen(ST77XX_BLACK);
-
-  // const char* text = "Welcome to your new IcoDesk!\nTo configure the device, please connect to the network \"IcoDeskWiFi\" and follow the instructions.";
   String text = "Welcome to your new IcoDesk! To configure the device, please connect to the network \"IcoDeskWiFi\" and follow the instructions.";
   TextUtils::printLinesCentered(&tft, text, 10, 8, 10, 1, ST77XX_WHITE);
 }
@@ -144,9 +153,20 @@ void drawInitializationScreen()
 
 void getConfig()
 {
-  const char* configUrl = "http://icode.sk/api/config/69";
+  const char* configUrl = RandomUtils::concat(RandomUtils::concat(url, "/api/config/"), uuid.c_str());
+  Serial.print("Fetching configuration from ");
+  Serial.println(configUrl);
   
-  ApiUtils::getJsonFromServer(&config, configUrl);
+  try {
+    ApiUtils::getJsonFromServer(&config, configUrl);
+  }
+  catch (const std::exception& e) {
+    Serial.println(e.what());
+
+    tft.fillScreen(ST77XX_BLACK);
+    String text = "There was an error while fetching the configuration. Please check your internet connection and try again.";
+    TextUtils::printLinesCentered(&tft, text, 10, 8, 10, 1, ST77XX_WHITE);
+  }
 
   JsonObject colorsObject = config["colors"];
 
@@ -262,6 +282,24 @@ void setup()
   // Connect to WiFi
   // initWiFi();
 
+  // Persistent storage
+  preferences.begin("icodesk", false); // Open read/write
+  // preferences.clear(); // Uncomment to debug initialization process
+  uuid = preferences.getString("uuid", "undefined");
+  Serial.println(uuid.c_str());
+  if (uuid == "undefined")
+  {
+    Serial.println("No UUID found. Fetching from server...");
+    char* uuidURL = RandomUtils::concat(url, "/api/register");
+    StaticJsonDocument<128> uuidDoc;
+    ApiUtils::registerDevice(&uuidDoc, uuidURL);
+    uuid = uuidDoc["uuid"].as<String>();
+    Serial.println(uuid.c_str());
+    preferences.putString("uuid", uuid.c_str());
+  }
+  preferences.end();
+
+  // Get configuration
   getConfig();
   initializeModules();
 
