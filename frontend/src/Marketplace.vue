@@ -4,7 +4,7 @@ import {ref,computed,onMounted} from 'vue'
 import {validInterval,time} from './interval.js'
 import ModuleFace from './ModuleFace.vue'
 import {packages,dynamic,definition,limit,hint} from './marketplace.js'
-const emit=defineEmits(['install','manage'])
+const emit=defineEmits(['install','manage','try'])
 const picker=ref(),error=ref('')
 async function load(){
   const file=picker.value.files[0]
@@ -96,6 +96,7 @@ function add(pkg){
         <p>{{p.description}}</p>
         <div class="actions">
           <button type="button" @click="selected=p; detail.showModal()">{{updates(p).length?'Update verfügbar':'Details'}}</button>
+          <button type="button" class="try" :aria-label="p.title+' ausprobieren'" @click="emit('try',p)">Ausprobieren</button>
           <button type="button" class="install" :aria-label="p.title+' installieren'" :disabled="full" @click="add(p)">{{count(p)?'+ Weitere':'+ Installieren'}}</button>
         </div>
       </div>
@@ -118,6 +119,7 @@ function add(pkg){
       <p>Nach dem Hinzufügen unter „Module“ anpassen und speichern.</p>
       <div class="actions">
         <button type="button" @click="detail.close()">Schließen</button>
+        <button type="button" @click="detail.close();emit('try',selected)">Ausprobieren</button>
         <button type="button" class="install" :disabled="full" @click="add(selected)">{{full?'Alle Plätze belegt':count(selected)?'Weitere installieren':'Installieren'}}</button>
       </div>
     </template>
@@ -142,6 +144,9 @@ article{overflow:hidden;background:#181b21;display:flex;flex-direction:column}
 .display :deep(em),.info small{color:var(--tint);font-style:normal}.display :deep(b){font-size:29px}.display :deep(.range){font-size:20px}
 .badge{position:absolute;top:10px;right:10px;padding:4px 9px;border-radius:20px;background:#20352f;color:var(--mint);font-size:12px}
 .info{padding:17px;flex:1;display:flex;flex-direction:column}.info p{margin-bottom:20px}.info h3{font-size:19px;font-weight:650}
+.info .actions{display:grid;grid-template-columns:auto 1fr;gap:8px}
+.info .actions .try{grid-column:1/-1;grid-row:1;border:1px solid #63edc145;color:var(--mint)}
+.info .actions button{padding-inline:7px}
 .actions{justify-content:space-between;margin-top:auto}.actions button:hover,.tools button:hover,.sample:hover{color:white;background:#2c3540}
 dialog .actions{margin-top:20px}
 @media(max-width:760px){.tools input{width:100%;max-width:none;margin:0 0 8px}.market .link{margin-left:0}.tools button{padding:6px 8px}}

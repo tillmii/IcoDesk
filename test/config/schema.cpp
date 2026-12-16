@@ -1,5 +1,6 @@
 // Host test. Compile with src and ArduinoJson/src on the include path.
 #include "ConfigSchema.h"
+#include "Trial.h"
 #include "modules/WeatherData.h"
 #include <cassert>
 #include <iostream>
@@ -105,6 +106,24 @@ int main()
     doc["config"]["offset"] = offset;
     assert(Community::validEntry(doc.as<JsonObjectConst>()) == (offset>=-720 && offset<=840));
   }
+  ConfigSchema::defaults(doc);
+  Trial::Request request{};
+  Trial::Lease lease;
+  assert(!deserializeJson(doc, R"({"action":"start","id":"0123456789abcdef0123456789abcdef","entry":{"name":"m-trial","enabled":true,"moduleId":"world","config":{"engine":"world-v1","title":"Tokyo","offset":540}}})"));
+  assert(Trial::parse(doc.as<JsonObjectConst>(),request));
+  assert(lease.accepts(request));
+  strcpy(lease.owner,request.owner);
+  lease.renewed = 0xfffffff0u;
+  assert(!lease.expired(5983) && lease.expired(5984));
+  assert(!lease.accepts(request));
+  request.action = Trial::Action::Renew;
+  assert(lease.accepts(request));
+  request.owner = "other";
+  assert(!lease.accepts(request));
+  lease.clear();
+  assert(!lease.accepts(request));
+  doc["entry"]["config"]["offset"] = 900;
+  assert(!Trial::parse(doc.as<JsonObjectConst>(),request));
   ConfigSchema::defaults(doc);
   Community::Timer timer;
   timer.toggle(0xfffffff0ULL);

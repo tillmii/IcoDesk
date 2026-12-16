@@ -1,0 +1,55 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {trialEntry,trialSession} from '../src/trial.js'
+import {packages,validInstance,createInstance,limit} from '../src/marketplace.js'
+import {parseCatalog} from '../src/online.js'
+import {readFileSync} from 'node:fs'
+
+test('all previews are isolated and valid even with a full slot list',()=>{
+  const online=parseCatalog(readFileSync(new URL('../../marketplace/catalog.json',import.meta.url),'utf8'))
+  const occupied=packages.map(p=>createInstance(p,[]))
+  for(const p of [...packages,...online]){
+    const entry=trialEntry(p)
+    assert(validInstance(entry))
+    assert.equal(entry.name,'m-trial')
+    entry.config.title='Test'
+    assert.notEqual(p.config.title,'Test')
+    assert.equal(createInstance(p,occupied),undefined)
+  }
+  assert.equal(occupied.length,limit)
+})
+
+test('coalesce edits and stop after the in-flight response',async()=>{
+  const calls=[]
+  let release
+  const session=trialSession({},assert.fail,async(url,options)=>{
+    calls.push(JSON.parse(options.body))
+    if(calls.length===1)await new Promise(resolve=>release=resolve)
+    return {ok:true}
+  })
+  const entry=trialEntry(packages[0])
+  const ready=session.start(entry)
+  session.change(entry)
+  entry.config.title='Changed'
+  session.change(entry)
+  release()
+  await ready
+  session.stop()
+  assert.deepEqual(calls.map(c=>c.action),['start','change','stop'])
+  assert.equal(calls[1].entry.config.title,'Changed')
+  assert.equal(new Set(calls.map(c=>c.id)).size,1)
+  assert.match(calls[0].id,/^[a-f0-9]{32}$/)
+})
+
+test('closing during startup cancels queued edits',async()=>{
+  const actions=[]
+  const session=trialSession({},assert.fail,async(url,options)=>{
+    actions.push(JSON.parse(options.body).action)
+    return {ok:true}
+  })
+  const ready=session.start(trialEntry(packages[0]))
+  session.change(trialEntry(packages[1]))
+  session.stop()
+  await ready
+  assert.deepEqual(actions,['start','stop'])
+})

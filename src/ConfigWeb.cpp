@@ -1,5 +1,6 @@
 #include "ConfigWeb.h"
 #include "PinPrompt.h"
+#include "Trial.h"
 #include "LiveSocket.h"
 #include "Display.h"
 #include "ModuleManager.h"
@@ -43,7 +44,7 @@ void systemStatus()
   static const uint32_t imageSize = ESP.getSketchSize();
   const auto* app = esp_ota_get_running_partition();
   StaticJsonDocument<768> stats;
-  stats["version"] = "0.5.0";
+  stats["version"] = "0.6.0";
   stats["target"] = firmwareTarget;
   stats["address"] = app ? app->address : 0;
   stats["build"] = __DATE__ " " __TIME__;
@@ -280,6 +281,16 @@ void begin()
   server.on("/api/pin-display", HTTP_POST, pinDisplay);
   server.on("/api/display", HTTP_GET, displayFrame);
   server.on("/api/display", HTTP_POST, displayInput);
+  server.on("/api/trial", HTTP_POST, [] {
+    if (int status = authError()) return reply(status, "{}");
+    const String& body = server.arg("plain");
+    if (body.length() > Trial::capacity) return reply(413, "{}");
+    DynamicJsonDocument doc(Trial::capacity);
+    Trial::Request request{};
+    if (deserializeJson(doc, body) || !Trial::parse(doc.as<JsonObjectConst>(), request))
+      return reply(400, "{}");
+    reply(ModuleManager::submitTrial(request), "{}");
+  });
   server.on("/api/modules", HTTP_GET, [] {
     DynamicJsonDocument catalog(4096);
     auto list = catalog.to<JsonArray>();

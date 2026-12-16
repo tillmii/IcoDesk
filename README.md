@@ -168,6 +168,21 @@ after validation. It cannot change the partition layout. There is no
 application-level rollback if a valid image fails to start. Recover via USB
 using a known working firmware build without erasing flash or uploading LittleFS.
 
+### Live trials (0.6.0)
+
+Choose **Ausprobieren** on a local or GitHub card. Unlock the device if
+prompted. A temporary copy runs in RAM even with all eight slots occupied.
+Change its settings in the dialog to update the display. Tap the display or
+press the encoder for the module action. Arrows, swipes and encoder turns
+cycle through enabled modules plus the trial. Automatic rotation pauses.
+
+**Test beenden**, Escape or hiding the tab restores the previous module.
+The device also ends the trial after six seconds without a renewal, on
+network loss, a PIN prompt or a configuration change. Only one browser can
+hold the trial slot at a time. **Installieren** copies the edited settings
+into the draft if a slot is available. Only **Speichern** writes to flash.
+In demo mode the trial runs locally in the browser.
+
 ### Marketplace (0.5.0)
 
 Opening Marketplace also requests [the public catalog](marketplace/catalog.json)

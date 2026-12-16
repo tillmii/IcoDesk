@@ -8,6 +8,7 @@
 #else
 #include "TimeService.h"
 #include "MarketplaceScreen.h"
+#include "Trial.h"
 #include "WifiScreen.h"
 #include "ConfigManager.h"
 #include "ConfigSchema.h"
@@ -39,12 +40,57 @@ void selectModule(uint8_t index, int direction = 0)
 }
 
 #ifndef ICODESK_USE_SERVER
-static_assert(ModuleSettings::count + Community::limit <= 16, "Too many modules");
+static_assert(ModuleSettings::count + Community::limit + 1 <= 16, "Too many modules");
 uint8_t startIndex = 0;
 unsigned long rotationMs = 0;
 bool waitingForClock = false;
 WifiScreen* wifiScreen = nullptr;
 unsigned int savedColors[4];
+
+// Only the display loop owns the temporary slot and its JSON backing storage.
+std::atomic<Trial::Request*> pendingTrial{nullptr};
+Trial::Lease lease;
+StaticJsonDocument<Trial::capacity> trialDoc;
+Community::MarketplaceScreen trialScreen;
+uint8_t returnIndex = 0;
+
+void finishTrial(bool render = true)
+{
+  if (!lease.active()) return;
+  lease.clear();
+  modules[--count] = nullptr;
+  trialDoc.clear();
+  trialScreen.id[0] = 0;
+  pendingInput.store(0);
+  if (render) selectModule(returnIndex);
+  else current = returnIndex;
+}
+
+int processTrial(const Trial::Request& request)
+{
+  using Trial::Action;
+  if (!lease.accepts(request)) return 409;
+  if (request.action == Action::Stop) {
+    finishTrial();
+    return 200;
+  }
+  if (pinVisible || pinRequested.load() || !count) return 409;
+  if (request.action != Action::Renew) {
+    if (!trialDoc.set(request.entry)) {
+      finishTrial();
+      return 413;
+    }
+    if (request.action == Action::Start) {
+      returnIndex = current;
+      modules[count++] = &trialScreen;
+      strcpy(lease.owner,request.owner);
+    }
+    trialScreen.configure(trialDoc.as<JsonObjectConst>());
+    selectModule(count-1);
+  }
+  lease.renewed = millis();
+  return 200;
+}
 
 void updateColors()
 {
@@ -85,6 +131,16 @@ void updateStartup()
 }
 #endif
 }
+
+#ifndef ICODESK_USE_SERVER
+int submitTrial(Trial::Request& request)
+{
+  // WebServer handles one request at a time, keeping the parsed document alive.
+  pendingTrial.store(&request);
+  while (pendingTrial.load()) delay(1);
+  return request.status;
+}
+#endif
 
 uint8_t activeIndex() { return pinVisible ? wifiIndex : current; }
 void requestPinScreen(bool show) { pinRequested.store(show); }
@@ -183,13 +239,21 @@ void begin()
 void update()
 {
 #ifndef ICODESK_USE_SERVER
+  if (lease.expired(millis()) || pinRequested.load() ||
+      WiFiService::status() != WiFiService::Link::Online) finishTrial();
   if (ConfigManager::consumeUpdate())
   {
+    // The old JSON storage was just replaced. Restore the index without rendering it.
+    finishTrial(false);
     pinVisible = false;
     previewColors(nullptr);
     setenv("TZ", ConfigManager::current()["timezone"].as<const char*>(), 1);
     tzset();
     begin();
+  }
+  if (auto* request = pendingTrial.load()) {
+    request->status = processTrial(*request);
+    pendingTrial.store(nullptr);
   }
   if (count && !pinVisible) updateColors();
 #endif
@@ -234,7 +298,7 @@ void update()
     lastChange = millis();
     modules[current]->onClick();
   }
-  updateStartup();
+  if (!lease.active()) updateStartup();
 #else
   if (Encoder::clicked()) modules[current]->onClick();
 #endif

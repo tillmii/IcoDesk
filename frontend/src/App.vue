@@ -1,7 +1,9 @@
 <script setup>
 import {computed,ref,watch,onMounted,onUnmounted} from 'vue'
+import ModuleFields from './ModuleFields.vue'
+import {trialEntry,trialSession} from './trial.js'
 import Marketplace from './Marketplace.vue'
-import {definition,dynamic,hint,createInstance,validInstance} from './marketplace.js'
+import {definition,dynamic,hint,createInstance,validInstance,limit} from './marketplace.js'
 import Device from './Device.vue'
 import {useDisplay} from './useDisplay.js'
 import {defaultCase,deviceModel,syncCase} from './appearance.js'
@@ -94,7 +96,10 @@ function removeCommunity(name){
 }
 const dirty=computed(()=>JSON.stringify(model.value)!==saved.value)
 const tab=ref('Module'),selected=ref(model.value.modules.find(m=>m.enabled).name),expanded=ref(''),alternate=ref(false)
-const item=computed(()=>model.value.modules.find(m=>m.name===selected.value))
+const trial=ref(null),trialDialog=ref(),trialSelected=ref(false),trialReady=ref(false)
+const trialValid=computed(()=>trial.value&&validInstance(trial.value))
+const full=computed(()=>model.value.modules.filter(dynamic).length>=limit)
+const item=computed(()=>trialSelected.value?trial.value:model.value.modules.find(m=>m.name===selected.value))
 const active=computed(()=>model.value.modules.filter(m=>m.enabled))
 const step=ref(0), enlarged=ref(false), message=ref(''),dragging=ref(''),over=ref('')
 let timeout
@@ -121,9 +126,61 @@ let lastTurn=0, turnTime=0
 watch([live,liveIndex],([enabled,to],[wasLive,from])=>{
   if(enabled && wasLive && !streaming.value){
     const hint=performance.now()-turnTime<1500 ? lastTurn : 0
-    step.value+=turnDirection(from,to,installed.value.length,hint)
+    step.value+=turnDirection(from,to,installed.value.length+(trial.value?1:0),hint)
   }
   lastTurn=0
+})
+let session,pendingPackage,original
+function beginTrial(pkg){
+  if(device&&!live.value){pendingPackage=pkg;unlock();return}
+  original={selected:selected.value,alternate:alternate.value}
+  trial.value=trialEntry(pkg)
+  trialSelected.value=!device
+  trialReady.value=!device
+  alternate.value=false
+  states.value['m-trial']={elapsed:0,started:trial.value.config.minutes?Date.now():0}
+  trialDialog.value.showModal()
+  if(device){
+    const current=trialSession(authHeaders(),message=>{endTrial();notify(message)})
+    session=current
+    current.start(trial.value).then(()=>{if(session===current)trialReady.value=true})
+  }
+}
+function endTrial(){
+  if(!trial.value)return
+  session?.stop()
+  session=null
+  selected.value=original.selected
+  alternate.value=original.alternate
+  trialSelected.value=false
+  trial.value=null
+  delete states.value['m-trial']
+  trialDialog.value?.close()
+}
+function installTrial(){
+  if(!trialValid.value||full.value)return
+  const {moduleId:id,config,revision}=trial.value
+  endTrial()
+  install({id,config,revision})
+}
+watch(trial,(entry,previous)=>{
+  if(!entry||!previous)return
+  if(device)session?.change(trialValid.value?entry:null)
+  else {
+    trialSelected.value=true
+    states.value['m-trial']={elapsed:0,started:entry.config.minutes?Date.now():0}
+  }
+},{deep:true})
+watch(live,enabled=>{if(device&&!enabled)endTrial()})
+function hideTrial(){if(document.hidden)endTrial()}
+onMounted(()=>{
+  window.addEventListener('pagehide',endTrial)
+  document.addEventListener('visibilitychange',hideTrial)
+})
+onUnmounted(()=>{
+  window.removeEventListener('pagehide',endTrial)
+  document.removeEventListener('visibilitychange',hideTrial)
+  session?.stop()
 })
 function unlock(){
   if(live.value||connecting.value||dialog.value.open)return
@@ -161,7 +218,15 @@ function choose(name,dir){
   selected.value=name;alternate.value=false
 }
 function turn(dir){
-  const list=active.value,i=list.indexOf(item.value)
+  const list=trial.value?[...active.value,trial.value]:active.value,i=list.indexOf(item.value)
+  if(trial.value){
+    const next=list[(i+dir+list.length)%list.length]
+    trialSelected.value=next===trial.value
+    if(!trialSelected.value)selected.value=next.name
+    alternate.value=false
+    step.value+=dir
+    return
+  }
   choose(list[i<0?0:(i+dir+list.length)%list.length].name,dir)
 }
 function toggle(m){
@@ -182,9 +247,9 @@ function touchEnd(){
   move(dragging.value,model.value.modules.findIndex(m=>m.name===over.value))
 }
 let rotation
-watch([()=>model.value.rotationSeconds,selected,expanded,dragging,live],([seconds])=>{
+watch([()=>model.value.rotationSeconds,selected,expanded,dragging,live,()=>!!trial.value],([seconds])=>{
   clearInterval(rotation)
-  if(!device&&seconds>=1&&seconds<=86400&&!expanded.value&&!dragging.value)
+  if(!trial.value&&!device&&seconds>=1&&seconds<=86400&&!expanded.value&&!dragging.value)
     rotation=setInterval(()=>turn(1),seconds*1000)
 },{immediate:true})
 onUnmounted(()=>{clearInterval(rotation);clearTimeout(timeout)})
@@ -223,6 +288,7 @@ async function submitPin(){
     try{
       await start(pin.value)
       dialog.value.close()
+      if(pendingPackage)beginTrial(pendingPackage)
     }catch(e){
       error.value=({'403':'Falsche PIN. Bitte nach 3 Sekunden erneut versuchen.','429':'Bitte warte 3 Sekunden.','503':'Bildspeicher nicht verfügbar.'})[e.message]||'Livebild nicht erreichbar.'
     }finally{pin.value='';busy.value=false}
@@ -272,12 +338,35 @@ watch(tab,()=>expanded.value='',{flush:'sync'})
   <nav class="flex" aria-label="Konfigurator"><button v-for="n in ['Gerät','Module','Marketplace','Design','System']" :key="n" :aria-pressed="tab===n" @click="tab=n"><Icon :name="n" size="18"/>{{n}}</button></nav>
   <span class="demo" :class="{live:device}"><i></i>{{device?'Gerätemodus':'Demo-Modus'}}</span>
 </div></header>
+<Teleport to="body">
+<dialog ref="trialDialog" class="trial" aria-labelledby="trial-title" @cancel.prevent="endTrial">
+  <div class="trial-grid">
+    <div>
+      <span class="count">{{device?'Live':'Demo'}} · Testmodus</span>
+      <h2 id="trial-title">{{trial?.config.title||'Modul testen'}}</h2>
+      <div id="trial-view" @keydown.left.prevent="navigate(-1)" @keydown.right.prevent="navigate(1)"></div>
+      <p v-if="trial">{{!trialReady?'Verbinde …':device?liveStatus||liveItem?.config.title||native[liveItem?.name]?.title||trial.config.title:defs[item.name]?.title||trial.config.title}}</p>
+    </div>
+    <div class="options" v-if="trial">
+      <p>{{hint(trial.config)}}</p>
+      <ModuleFields :m="trial"/>
+      <p v-if="!trialValid" role="alert">Prüfe Zeiten und Datum. Titel und Phasen benötigen druckbare ASCII-Zeichen ohne führendes Leerzeichen.</p>
+      <p v-if="full">Alle Plätze sind belegt. Ausprobieren ist weiterhin möglich.</p>
+      <p v-else>Änderungen gelten nur für diesen Test. Installieren übernimmt sie in deinen Entwurf.</p>
+    </div>
+  </div>
+  <div class="trial-actions">
+    <button type="button" @click="endTrial">Test beenden</button>
+    <button type="button" class="primary" :disabled="!trialValid||!trialReady||full" @click="installTrial">Installieren</button>
+  </div>
+</dialog>
+</Teleport>
 <form class="wrap" @submit.prevent="save">
 <div class="heading flex justify-between items-center"><h1>{{tab==='Marketplace'?'Marketplace':'Konfigurator'}}</h1>
   <div class="flex items-center gap-3"><button class="undo" type="button" aria-label="Änderungen verwerfen" title="Änderungen verwerfen" :disabled="!dirty" @click="revert"><Icon name="reset" size="18"/></button>
   <button class="primary" type="submit" :disabled="busy||!!restartHost"><Icon name="check" size="19"/>Speichern</button></div>
 </div>
-<Marketplace v-if="tab==='Marketplace'" :model="model" :live="!!device" :dirty="dirty" @install="install" @manage="tab='Module'"/>
+<Marketplace v-if="tab==='Marketplace'" :model="model" :live="!!device" :dirty="dirty" @try="beginTrial" @install="install" @manage="tab='Module'"/>
 <main v-show="tab!=='Marketplace'">
 <section class="stage" :class="{enlarged}" @keydown.left.prevent="navigate(-1)" @keydown.right.prevent="navigate(1)">
   <div class="stagehead flex items-center justify-between">
@@ -289,6 +378,7 @@ watch(tab,()=>expanded.value='',{flush:'sync'})
     <span v-else class="flex items-center gap-2"><Icon name="eye" size="18"/>Vorschau</span>
     <button type="button" :aria-label="enlarged?'Verkleinern':'Vergrößern'" @click="enlarged=!enlarged"><Icon :name="enlarged?'close':'expand'" size="18"/></button>
   </div>
+  <Teleport to="#trial-view" :disabled="!trial">
   <div class="scene">
     <button type="button" class="arrow" aria-label="Vorheriges Modul" @click="navigate(-1)"><Icon name="left"/></button>
     <Device type="button" :model="model" :item="item" :state="states[item.name]" :step="step" :shell="streaming?shell:0" :alternate="alternate" @turn="navigate" @click="tap">
@@ -299,6 +389,7 @@ watch(tab,()=>expanded.value='',{flush:'sync'})
     </Device>
     <button type="button" class="arrow" aria-label="Nächstes Modul" @click="navigate(1)"><Icon name="right"/></button>
   </div>
+  </Teleport>
   <div v-if="device&&!live" class="caption"><button type="button" class="primary" :disabled="connecting" @click="unlock">Gerät freischalten</button></div>
   <div v-else-if="live" class="caption">
     <strong>{{liveItem?.config.title||defs[liveItem?.name]?.title||'IcoDesk'}}</strong>
@@ -330,16 +421,7 @@ watch(tab,()=>expanded.value='',{flush:'sync'})
         <p>{{defs[m.name].description}} · v{{defs[m.name].version}}</p>
         <template v-if="dynamic(m)">
           <p>{{hint(m.config)}} Titel und Phasen in ASCII ohne führendes Leerzeichen.</p>
-          <label>Titel<input v-model="m.config.title" required maxlength="18"></label>
-          <label v-if="m.config.engine==='world-v1'">UTC-Versatz (min)<input type="number" v-model.number="m.config.offset" required min="-720" max="840"></label>
-          <label v-if="m.config.engine==='countdown-v1'">Zieldatum<input type="date" v-model="m.config.date" required min="2000-01-01" max="2099-12-31"></label>
-          <label v-if="m.config.engine==='reminder-v1'">Intervall (min)<input type="number" v-model.number="m.config.minutes" required min="1" max="1440"></label>
-          <div v-for="(phase,j) in m.config.phases" :key="j" class="phase">
-            <input :aria-label="'Phase '+(j+1)" v-model="phase.label" maxlength="10" required>
-            <input type="number" :aria-label="'Sekunden Phase '+(j+1)" v-model.number="phase.seconds" min="1" max="3599" required> s
-            <button type="button" aria-label="Phase entfernen" :disabled="m.config.phases.length===1" @click="m.config.phases.splice(j,1)">×</button>
-          </div>
-          <button type="button" class="addphase" v-if="m.config.phases?.length<8" @click="m.config.phases.push({label:'Pause',seconds:60})">+ Phase</button>
+          <ModuleFields :m="m"/>
         </template>
         <template v-for="f in defs[m.name].fields" :key="f.key">
         <Location v-if="device&&f.type==='location'" :label="f.label" v-model="m.config[f.key]"/>
@@ -390,7 +472,7 @@ watch(tab,()=>expanded.value='',{flush:'sync'})
 </main>
 <footer class="flex justify-between"><span>{{model.name}} · {{model.hostname}}.local</span><span>{{dirty?'Ungespeicherte Änderungen':device?'Gerätekonfiguration':'Lokal im Browser · Kein Gerätezugriff'}}</span></footer>
 </form>
-<dialog ref="dialog" @cancel="busy||restartHost?$event.preventDefault():null" @close="if(!dialog.open){prompt.close();pin='';backup=null;unlocking=false}">
+<dialog ref="dialog" @cancel="busy||restartHost?$event.preventDefault():null" @close="if(!dialog.open){pendingPackage=null;prompt.close();pin='';backup=null;unlocking=false}">
   <template v-if="restartHost">
     <h2>Gespeichert</h2>
     <p>Der IcoDesk startet mit dem neuen Hostnamen neu. Öffne anschließend die neue Adresse.</p>
