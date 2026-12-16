@@ -6,7 +6,7 @@ import {ref,computed,onMounted} from 'vue'
 import {validInterval,time} from './interval.js'
 import ModuleFace from './ModuleFace.vue'
 import {packages,dynamic,definition,limit,hint} from './marketplace.js'
-const emit=defineEmits(['install','manage','try'])
+const emit=defineEmits(['install','manage','try','edit'])
 const picker=ref(),error=ref('')
 async function load(){
   const file=picker.value.files[0]
@@ -124,6 +124,7 @@ function add(pkg){
           {{m.config.title}} · Position {{model.modules.indexOf(m)+1}} · v{{m.revision}} → v{{selected.revision}} übernehmen
         </button>
       </div>
+      <button v-if="selected.id==='layout'" type="button" class="link" @click="detail.close();emit('edit',selected.config)"><Icon name="Editor" size="16"/>Kopie im Editor öffnen</button>
       <p>Nach dem Hinzufügen unter „Module“ anpassen und speichern.</p>
       <div class="actions">
         <button type="button" @click="detail.close()">Schließen</button>

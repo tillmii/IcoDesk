@@ -1,7 +1,7 @@
 <script setup>
 import {computed,watch} from 'vue'
 import {resolve,runEvent} from './layout.js'
-const props=defineProps(['config','timezone','now','state','colors'])
+const props=defineProps(['config','timezone','now','state','colors','selection'])
 const palette=computed(()=>props.colors||{background:'#0b0e13',foreground:'#ffffff',accent:'#63edc1',danger:'#ff8499'})
 const data=computed(()=>{
   const date=new Date(props.now)
@@ -26,12 +26,12 @@ const elements=computed(()=>props.config.definition.layout.map(e=>{
   const ratio=max>0?Math.min(1,Math.max(0,Number(value)/max||0)):0
   return {...e,ratio,show:!['false','0','--'].includes(String(get(e.visible))),
     ink:/^#[0-9a-f]{6}$/i.test(color)?color:Object.hasOwn(palette.value,color)?palette.value[color]:palette.value.foreground,
-    content:e.type==='number'&&value!=='--'?(Number(value)||0).toFixed(e.decimals||0):value}
+    content:e.type==='number'&&value!=='--'?(Number(value)||0).toFixed(Math.max(0,Math.min(3,e.decimals||0))):value}
 }))
 </script>
 <template>
 <svg viewBox="0 0 128 160" width="100%" height="100%" :style="{background:palette.background}" aria-hidden="true">
-  <g v-for="(e,i) in elements" :key="i" v-show="e.show" :stroke="e.ink" :fill="e.fill?e.ink:'none'">
+  <g v-for="(e,i) in elements" :key="i" :data-layer="selection!==undefined?i:undefined" :class="{picked:selection===i}" v-show="e.show" :stroke="e.ink" :fill="e.fill?e.ink:'none'">
     <text v-if="e.type==='text'||e.type==='number'" :x="e.x" :y="e.y+7*(e.size||1)" :fill="e.ink" stroke="none"
       :text-anchor="e.align==='center'?'middle':e.align==='right'?'end':'start'" font-family="monospace" :font-size="10*(e.size||1)">{{e.content}}</text>
     <line v-else-if="e.type==='line'" :x1="e.x" :y1="e.y" :x2="e.x2" :y2="e.y2"/>
@@ -45,6 +45,7 @@ const elements=computed(()=>props.config.definition.layout.map(e=>{
       <circle v-if="e.type==='ring'" :cx="e.x" :cy="e.y" :r="e.radius" stroke-width="5" pathLength="100"
         :stroke-dasharray="(e.ratio*100)+' 100'" :transform="'rotate(-90 '+e.x+' '+e.y+')'"/>
     </template>
+    <line v-if="selection!==undefined&&e.type==='line'" stroke="transparent" stroke-width="5" :x1="e.x" :y1="e.y" :x2="e.x2" :y2="e.y2"/>
   </g>
 </svg>
 </template>

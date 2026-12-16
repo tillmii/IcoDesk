@@ -1,6 +1,16 @@
 <script setup>
 defineProps({name:String,size:{default:20}})
 const paths={
+  Editor:'M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4M4 21h16',
+  text:'M4 7V4h16v3M12 4v16M8 20h8',
+  number:'M10 3L6 21M18 3l-4 18M4 9h17M3 15h17',
+  line:'M4 20L20 4',
+  rect:'M3 5h18v14H3z',
+  circle:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0',
+  progress:'M2 8h20v8H2zM5 11v2M8 11v2M11 11v2M14 11v2',
+  ring:'M12 3a9 9 0 1 1-9 9M12 7a5 5 0 1 1-5 5',
+  copy:'M9 9h12v12H9zM15 5V3H3v12h2',
+  redo:'M20 11a8 8 0 1 0-1 6M20 4v7h-7',
   trash:'M3 6h18M9 6V3h6v3M5 6l1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7',
   Marketplace:'M3 10v11h18V10M2 9l2-6h16l2 6a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0M9 21v-6h6v6',
   System:'M2 12h5l3-9 4 18 3-9h5',

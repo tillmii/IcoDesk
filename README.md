@@ -168,6 +168,30 @@ after validation. It cannot change the partition layout. There is no
 application-level rollback if a valid image fails to start. Recover via USB
 using a known working firmware build without erasing flash or uploading LittleFS.
 
+### Visual module editor (0.8.0)
+
+Open **Editor** for a 128 × 160 layout canvas. Begin with a bundled template,
+a blank module or an imported layout-v1 JSON file. Marketplace details and
+installed layout modules also offer **Kopie im Editor öffnen**. An installed
+copy uses its current settings as defaults.
+
+- Drag a tool onto the canvas or tap to add it in the center. Select a layer
+  on the display or in the list. Later layers draw in front of earlier ones.
+- Move the selected element with the pointer, arrow keys (one pixel), or
+  Shift + arrow keys (eight pixels) while the canvas has focus. Snapping
+  follows the eight-pixel grid. Backspace and Delete remove a selection.
+- **Element** edits geometry, bindings, colors and visibility. **Modul**
+  sets title, ID, version and author. **Logik** creates settings, counters
+  and actions for clicks or a new day. Simulate clicks on the canvas toolbar.
+- The editor keeps one last valid draft in this browser. Opening another
+  layout replaces it. Use undo/redo within a session or export JSON to keep
+  multiple drafts. Edits do not change installed copies.
+- **Testen** starts a temporary trial. **Installieren** adds a new copy to
+  the configuration draft. Use **Speichern** under **Module** to commit it.
+
+The preview uses the current theme and simulated telemetry. Use a live
+trial to verify the ESP32 font, colors and readings.
+
 ### Declarative layouts (0.7.0)
 
 Choose **Layout** in the Marketplace for six ready-to-use examples. Start

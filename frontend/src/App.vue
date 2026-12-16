@@ -3,6 +3,8 @@ import {compactLayouts,runEvent} from './layout.js'
 import {computed,ref,watch,onMounted,onUnmounted} from 'vue'
 import ModuleFields from './ModuleFields.vue'
 import {trialEntry,trialSession} from './trial.js'
+import LayoutEditor from './LayoutEditor.vue'
+import {fromInstance} from './editor.js'
 import Marketplace from './Marketplace.vue'
 import {definition,dynamic,hint,createInstance,validInstance,limit} from './marketplace.js'
 import Device from './Device.vue'
@@ -81,11 +83,20 @@ watch(()=>model.value.modules.filter(dynamic).filter(m=>m.enabled).map(m=>m.name
   for(const m of model.value.modules)if(names.includes(m.name)&&!states.value[m.name])
     states.value[m.name]={elapsed:0,started:m.config.engine==='reminder-v1'?Date.now():0}
 },{immediate:true})
+const editor=ref()
+function editLayout(config){
+  editor.value.open(fromInstance(config))
+  tab.value='Editor'
+}
 function install(pkg){
   const entry=createInstance(pkg,model.value.modules)
   if(!entry)return notify('Alle acht Plätze sind belegt.')
   model.value.modules.push(entry)
   choose(entry.name)
+  if(tab.value==='Editor'){
+    tab.value='Module'
+    expanded.value=entry.name
+  }
   notify(entry.config.title+' hinzugefügt. Zum Übernehmen speichern.')
 }
 function removeCommunity(name){
@@ -338,7 +349,7 @@ watch(tab,()=>expanded.value='',{flush:'sync'})
 <div class="app" @keydown.esc="enlarged=false">
 <header><div class="wrap flex items-center justify-between">
   <div class="brand flex items-center gap-3"><Icon name="brand" size="36"/>IcoDesk</div>
-  <nav class="flex" aria-label="Konfigurator"><button v-for="n in ['Gerät','Module','Marketplace','Design','System']" :key="n" :aria-pressed="tab===n" @click="tab=n"><Icon :name="n" size="18"/>{{n}}</button></nav>
+  <nav class="flex" aria-label="Konfigurator"><button v-for="n in ['Gerät','Module','Marketplace','Editor','Design','System']" :key="n" :aria-pressed="tab===n" @click="tab=n"><Icon :name="n" size="18"/>{{n}}</button></nav>
   <span class="demo" :class="{live:device}"><i></i>{{device?'Gerätemodus':'Demo-Modus'}}</span>
 </div></header>
 <Teleport to="body">
@@ -364,12 +375,13 @@ watch(tab,()=>expanded.value='',{flush:'sync'})
   </div>
 </dialog>
 </Teleport>
-<form class="wrap" @submit.prevent="save">
+<LayoutEditor ref="editor" v-show="tab==='Editor'" :active="tab==='Editor'" :model="model" :full="full" @try="beginTrial" @install="install"/>
+<form class="wrap" @submit.prevent="save" v-show="tab!=='Editor'">
 <div class="heading flex justify-between items-center"><h1>{{tab==='Marketplace'?'Marketplace':'Konfigurator'}}</h1>
   <div class="flex items-center gap-3"><button class="undo" type="button" aria-label="Änderungen verwerfen" title="Änderungen verwerfen" :disabled="!dirty" @click="revert"><Icon name="reset" size="18"/></button>
   <button class="primary" type="submit" :disabled="busy||!!restartHost"><Icon name="check" size="19"/>Speichern</button></div>
 </div>
-<Marketplace v-if="tab==='Marketplace'" :model="model" :live="!!device" :dirty="dirty" @try="beginTrial" @install="install" @manage="tab='Module'"/>
+<Marketplace @edit="editLayout" v-if="tab==='Marketplace'" :model="model" :live="!!device" :dirty="dirty" @try="beginTrial" @install="install" @manage="tab='Module'"/>
 <main v-show="tab!=='Marketplace'">
 <section class="stage" :class="{enlarged}" @keydown.left.prevent="navigate(-1)" @keydown.right.prevent="navigate(1)">
   <div class="stagehead flex items-center justify-between">
@@ -425,6 +437,7 @@ watch(tab,()=>expanded.value='',{flush:'sync'})
         <template v-if="dynamic(m)">
           <p>{{hint(m.config)}} Texte in druckbarem ASCII.</p>
           <ModuleFields :m="m"/>
+          <button v-if="m.moduleId==='layout'" type="button" class="addphase" @click="editLayout(m.config)"><Icon name="Editor" size="16"/>Kopie im Editor öffnen</button>
         </template>
         <template v-for="f in defs[m.name].fields" :key="f.key">
         <Location v-if="device&&f.type==='location'" :label="f.label" v-model="m.config[f.key]"/>
