@@ -340,7 +340,6 @@ watch(tab,()=>expanded.value='',{flush:'sync'})
             <button type="button" aria-label="Phase entfernen" :disabled="m.config.phases.length===1" @click="m.config.phases.splice(j,1)">×</button>
           </div>
           <button type="button" class="addphase" v-if="m.config.phases?.length<8" @click="m.config.phases.push({label:'Pause',seconds:60})">+ Phase</button>
-          <button type="button" class="remove" @click="removeCommunity(m.name)">Modul entfernen</button>
         </template>
         <template v-for="f in defs[m.name].fields" :key="f.key">
         <Location v-if="device&&f.type==='location'" :label="f.label" v-model="m.config[f.key]"/>
@@ -351,7 +350,18 @@ watch(tab,()=>expanded.value='',{flush:'sync'})
           <input v-else type="color" v-model="m.config[f.key]">
         </label>
         </template>
-        <div class="flex items-center justify-between"><small>Position {{i+1}}</small><div class="flex gap-2"><button type="button" aria-label="Nach oben" :disabled="!i" @click="move(m.name,i-1)"><Icon name="up" size="17"/></button><button type="button" aria-label="Nach unten" :disabled="i===model.modules.length-1" @click="move(m.name,i+1)"><Icon name="down" size="17"/></button></div></div>
+        <div class="module-actions" :class="{separated:dynamic(m)}">
+          <button v-if="dynamic(m)" type="button" class="remove" @click="removeCommunity(m.name)">
+            <Icon name="trash" size="16"/>Modul entfernen
+          </button>
+          <div class="flex items-center justify-between gap-2">
+            <small>Position {{i+1}}</small>
+            <div class="flex gap-2">
+              <button type="button" aria-label="Nach oben" :disabled="!i" @click="move(m.name,i-1)"><Icon name="up" size="17"/></button>
+              <button type="button" aria-label="Nach unten" :disabled="i===model.modules.length-1" @click="move(m.name,i+1)"><Icon name="down" size="17"/></button>
+            </div>
+          </div>
+        </div>
       </div>
     </article>
     </div>

@@ -1,6 +1,7 @@
 <script setup>
 defineProps({name:String,size:{default:20}})
 const paths={
+  trash:'M3 6h18M9 6V3h6v3M5 6l1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7',
   Marketplace:'M3 10v11h18V10M2 9l2-6h16l2 6a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0M9 21v-6h6v6',
   System:'M2 12h5l3-9 4 18 3-9h5',
   download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
