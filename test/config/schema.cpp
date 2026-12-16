@@ -41,6 +41,21 @@ int main()
     phase["seconds"] = 3599;
   }
   assert(valid());
+  extra["name"] = "m-online";
+  doc["startModule"] = "m-online";
+  extra["moduleId"] = "net-test";
+  assert(!valid());
+  extra["revision"] = 1;
+  assert(valid());
+  extra["revision"] = 65536;
+  assert(!valid());
+  extra["revision"] = 2;
+  extra["moduleId"] = "net-../test";
+  assert(!valid());
+  extra.remove("revision");
+  extra.remove("moduleId");
+  extra["name"] = "Community";
+  doc["startModule"] = "Community";
   phases[0]["seconds"] = 0;
   assert(!valid());
   phases[0]["seconds"] = 1;

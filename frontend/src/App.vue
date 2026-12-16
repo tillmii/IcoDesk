@@ -67,7 +67,7 @@ const defs=computed(()=>{
   const result={...native}
   for(const m of model.value.modules.filter(dynamic)){
     const pkg=definition(m)
-    result[m.name]={...pkg,title:m.config.title||pkg.title,version:'1',fields:[]}
+    result[m.name]={...pkg,title:m.config.title||pkg.title,version:m.revision||1,fields:[]}
   }
   return result
 })

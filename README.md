@@ -168,7 +168,30 @@ after validation. It cannot change the partition layout. There is no
 application-level rollback if a valid image fails to start. Recover via USB
 using a known working firmware build without erasing flash or uploading LittleFS.
 
-### Local Marketplace (0.4.0)
+### Marketplace (0.5.0)
+
+Opening Marketplace also requests [the public catalog](marketplace/catalog.json)
+from GitHub in the browser. The browser sends no device configuration, PIN,
+cookies or referrer. GitHub receives the browser's network request, including
+its IP address. Use **GitHub** to filter online templates or **Katalog
+aktualisieren** to retry. If offline, the last valid list in browser storage
+is used alongside the eight bundled modules. Installed copies run on the
+device even if the catalog disappears.
+
+Online templates use interval-v1. To publish a template, add an entry to
+`marketplace/catalog.json` on main following the existing examples. Use a
+unique stable `net-` ID (up to 15 lowercase letters, digits and hyphens in
+total), a positive integer revision up to 65535, and an existing category.
+The schema-1 catalog allows 64 entries and 64 KiB. Run
+`node --test frontend/test/*.test.js` before publishing. Increment the revision
+to offer updates. Allow time for GitHub caches to refresh.
+
+Under **Updates**, open **Update verfügbar** and choose the copy to update.
+This replaces all its phases, including custom edits. Its title, position,
+enabled state and instance ID stay intact. Save to apply, or undo to discard.
+Remove online instances before downgrading to 0.4.0.
+
+#### Managing modules
 
 Open **Marketplace** to browse the bundled catalog, filter by category,
 inspect a module or import an interval timer. No account or internet access
@@ -181,7 +204,7 @@ The demo saves to this browser. Device mode saves to LittleFS after unlocking.
 Eight slots are available in addition to the four native modules. Disabled
 copies still occupy a slot. The storage indicator shows serialized draft size
 and, on the device, free filesystem space at the time the catalog opened.
-The catalog and rendering code are bundled in firmware. Only settings are
+The local catalog and rendering code are bundled in firmware. Only settings are
 installed. No code from a package runs on the ESP32.
 
 - Pomodoro, Atempause, Intervalltraining and Kaffeetimer repeat editable phases.

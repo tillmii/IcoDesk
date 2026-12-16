@@ -1,5 +1,6 @@
 import focus from './community/pomodoro.json' with {type:'json'}
 import breathe from './community/atempause.json' with {type:'json'}
+import {onlineId,revision} from './online.js'
 import {validInterval} from './interval.js'
 
 export const limit=8
@@ -16,6 +17,7 @@ export const packages=[
 ].map(([id,title,category,color,description,config])=>({id,title,category,color,description,config}))
 const custom={id:'custom',title:'Intervalltimer',description:'Eigene Intervallfolge',config:{engine:'interval-v1'}}
 export function definition(m){
+  if(onlineId(m.moduleId))return {...custom,id:m.moduleId,title:'GitHub · '+m.moduleId.slice(4)}
   if(m.name==='Community')return packages.slice(0,2).find(p=>p.title===m.config?.title)||custom
   return packages.find(p=>p.id===m.moduleId)||(m.moduleId==='custom'?custom:null)
 }
@@ -24,7 +26,8 @@ export function validInstance(m){
   const c=m.config
   if(typeof m.enabled!=='boolean'||!c||typeof c.title!=='string'||!/^[!-~][ -~]{0,17}$/.test(c.title))return false
   if(m.name==='Community')return Object.keys(m).length===3&&validInterval(c)
-  if(!/^m-[a-z0-9-]{1,22}$/.test(m.name)||Object.keys(m).length!==4||!c.engine||definition(m)?.config.engine!==c.engine)return false
+  if(onlineId(m.moduleId)&&!revision(m.revision))return false
+  if(!/^m-[a-z0-9-]{1,22}$/.test(m.name)||Object.keys(m).length!==(onlineId(m.moduleId)?5:4)||!c.engine||definition(m)?.config.engine!==c.engine)return false
   if(Object.keys(c).length!==(c.engine==='stopwatch-v1'?2:3))return false
   switch(c.engine){
     case 'interval-v1':return validInterval(c)
@@ -46,7 +49,7 @@ export function createInstance(pkg,modules){
     const suffix=' '+n
     config.title=pkg.config.title.slice(0,18-suffix.length)+suffix
   }
-  return {name,moduleId:pkg.id,enabled:true,config}
+  return {name,moduleId:pkg.id,enabled:true,config,...(onlineId(pkg.id)?{revision:pkg.revision}:{})}
 }
 export function hint(c){
   switch(c.engine){

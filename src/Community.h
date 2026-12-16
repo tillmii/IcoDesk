@@ -50,10 +50,18 @@ inline bool validEntry(JsonObjectConst entry)
   if (!entry["enabled"].is<bool>()) return false;
   if (entry["name"] == "Community") return entry.size() == 3 && valid(cfg);
   const char* id = entry["name"] | "";
-  if (entry.size() != 4 || !label(entry["name"], 24) || strlen(id) < 3 ||
+  if (!label(entry["name"], 24) || strlen(id) < 3 ||
       strspn(id, "abcdefghijklmnopqrstuvwxyz0123456789-") != strlen(id) ||
       !label(cfg["title"],18)) return false;
   auto pkg = entry["moduleId"];
+  const char* packageId = pkg | "";
+  if (!strncmp(packageId, "net-", 4)) {
+    const char* chars = "abcdefghijklmnopqrstuvwxyz0123456789-";
+    return entry.size() == 5 && label(pkg, 15) && packageId[4] && packageId[4] != '-' &&
+           strspn(packageId, chars) == strlen(packageId) && entry["revision"].is<uint16_t>() &&
+           entry["revision"].as<uint16_t>() > 0 && valid(cfg);
+  }
+  if (entry.size() != 4) return false;
   auto engine = cfg["engine"];
   if (pkg == "stopwatch") return cfg.size() == 2 && engine == "stopwatch-v1";
   if (cfg.size() != 3) return false;
