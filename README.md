@@ -168,18 +168,44 @@ after validation. It cannot change the partition layout. There is no
 application-level rollback if a valid image fails to start. Recover via USB
 using a known working firmware build without erasing flash or uploading LittleFS.
 
-### Community timers (0.3.0)
+### Local Marketplace (0.4.0)
 
-Under Module, add Pomodoro or Atempause, or import
-`examples/community/kurztraining.json`. Save with the device PIN. One optional
-Community entry fits alongside the built-in modules. Expand it to remove it,
-then save again. The module travels with JSON backups. Export your settings
-before downgrading, since older firmware rejects the extra module.
+Open **Marketplace** to browse the bundled catalog, filter by category,
+inspect a module or import an interval timer. No account or internet access
+is required for installation. Select **Installieren** as often as needed.
+Under **Module**, expand each copy to edit its display title, settings and
+position, disable it or remove it. Select a startup instance under **Gerät**.
+**Speichern** applies the whole draft. Undo discards unsaved changes.
+The demo saves to this browser. Device mode saves to LittleFS after unlocking.
+
+Eight slots are available in addition to the four native modules. Disabled
+copies still occupy a slot. The storage indicator shows serialized draft size
+and, on the device, free filesystem space at the time the catalog opened.
+The catalog and rendering code are bundled in firmware. Only settings are
+installed. No code from a package runs on the ESP32.
+
+- Pomodoro, Atempause, Intervalltraining and Kaffeetimer repeat editable phases.
+- Stoppuhr starts and pauses on tap. Disable and save to reset playback.
+- Trink-Erinnerung runs from activation. Tap to acknowledge and restart.
+  The overdue message appears on this module, so use rotation to see it regularly.
+- Weltzeituhr uses a fixed UTC offset in minutes (-720 to 840), without DST.
+- Countdown counts local calendar days to or from a date in 2000–2099.
+  Both clock-based modules wait for the device clock.
+
+Backups still use schema version 1. Each new entry has a package identifier
+(`moduleId`) and a unique instance identifier in the existing `name` field
+(`m-...`), also used by `startModule`. A 0.3.0 `Community` timer keeps its
+original identifier and occupies one slot. Export an older backup before
+upgrading if you plan to downgrade. Older firmware cannot read new instances.
+
+#### Custom interval files
+
+Try `examples/community/kurztraining.json` via **JSON importieren**.
 
 The interval-v1 engine interprets data only. Files are UTF-8 JSON up to
 4096 bytes. Use exactly the keys in the example. Title (1–18 characters)
 and phase labels (1–10) use printable ASCII with no leading space.
 Supply 1–8 phases, each with integer seconds from 1 through 3599.
 The encoder button starts or pauses playback. The sequence repeats, even
-when another module is visible. Saving settings or rebooting resets playback.
+when another module is visible. Disabling an instance, changing its cycle length or rebooting resets playback.
 The browser preview runs independently from the device.

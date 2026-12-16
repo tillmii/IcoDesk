@@ -7,7 +7,7 @@
 #include "LegacyServer.h"
 #else
 #include "TimeService.h"
-#include "IntervalScreen.h"
+#include "MarketplaceScreen.h"
 #include "WifiScreen.h"
 #include "ConfigManager.h"
 #include "ConfigSchema.h"
@@ -39,7 +39,7 @@ void selectModule(uint8_t index, int direction = 0)
 }
 
 #ifndef ICODESK_USE_SERVER
-static_assert(ModuleSettings::count + 1 <= 16, "Too many modules");
+static_assert(ModuleSettings::count + Community::limit <= 16, "Too many modules");
 uint8_t startIndex = 0;
 unsigned long rotationMs = 0;
 bool waitingForClock = false;
@@ -122,16 +122,29 @@ void begin()
     savedColors[i] = colors[i] = RandomUtils::convertHexStringTo16BitColor(
         config["colors"][ConfigSchema::colorKeys[i]].as<const char*>());
   rotationMs = config["rotationSeconds"].as<unsigned long>() * 1000UL;
+  static Community::MarketplaceScreen screens[Community::limit];
+  // Retain running timers across reordering and unrelated configuration edits.
+  for (auto& screen : screens) {
+    bool found = false;
+    for (JsonObjectConst entry : config["modules"].as<JsonArrayConst>())
+      if (entry["enabled"] && entry["name"] == screen.id) found = true;
+    if (!found) screen.id[0] = 0;
+  }
   int logoIndex = -1;
   for (JsonObjectConst entry : config["modules"].as<JsonArrayConst>())
   {
     if (!entry["enabled"].as<bool>()) continue;
-    if (entry["name"] == "Community")
+    if (Community::dynamic(entry))
     {
-      static Community::IntervalScreen interval;
-      interval.configure(entry["config"].as<JsonObjectConst>());
-      modules[count] = &interval;
-      if (previous == &interval) keep = count;
+      Community::MarketplaceScreen* slot = nullptr;
+      for (auto& screen : screens) {
+        if (entry["name"] == screen.id) { slot = &screen; break; }
+        if (!screen.id[0]) slot = &screen;
+      }
+      if (!slot) continue;
+      if (slot->id[0] && previous == slot) keep = count;
+      slot->configure(entry);
+      modules[count] = slot;
       if (entry["name"] == config["startModule"]) startIndex = count;
       ++count;
       continue;

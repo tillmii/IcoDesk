@@ -55,17 +55,51 @@ int main()
   doc["modules"][4]["config"]["engine"] = "script";
   assert(!valid());
   ConfigSchema::defaults(doc);
+  assert(Community::targetDay("2028-02-29") + 1 == Community::targetDay("2028-03-01"));
+  assert(!Community::targetDay("2027-02-29") && !Community::targetDay("2027-04-31"));
+  const char* names[] = {"m-a","m-b","m-c","m-d","m-e","m-f","m-g","m-h","m-i"};
+  for (int i=0; i<9; ++i) {
+    auto m = doc["modules"].createNestedObject();
+    m["name"] = names[i];
+    m["enabled"] = true;
+    m["moduleId"] = "world";
+    auto c = m.createNestedObject("config");
+    c["title"] = "Tokyo";
+    c["engine"] = "world-v1";
+    c["offset"] = 540;
+    doc["startModule"] = names[i];
+    assert(valid() == (i<8));
+    if (i==1) {
+      m["name"] = names[0];
+      doc["startModule"] = names[0];
+      assert(!valid());
+      m["name"] = names[1];
+      c["offset"] = -721;
+      assert(!valid());
+      c["offset"] = 0;
+      m["moduleId"] = "water";
+      assert(!valid());
+      m["moduleId"] = "world";
+    }
+  }
+  ConfigSchema::defaults(doc);
+  assert(!deserializeJson(doc, R"({"name":"m-world","moduleId":"world","enabled":true,"config":{"engine":"world-v1","title":"Tokio","offset":540}})"));
+  // Parsed positive integers use unsigned storage, unlike assigned signed ints.
+  assert(Community::validEntry(doc.as<JsonObjectConst>()));
+  for (int offset : {-721,-720,0,840,841}) {
+    doc["config"]["offset"] = offset;
+    assert(Community::validEntry(doc.as<JsonObjectConst>()) == (offset>=-720 && offset<=840));
+  }
+  ConfigSchema::defaults(doc);
   Community::Timer timer;
-  timer.tick(0xfffffff0u, 10000);
-  timer.running = true;
-  timer.tick(984, 10000);
-  assert(timer.elapsed == 1000);
-  timer.running = false;
-  timer.tick(1984, 10000);
-  assert(timer.elapsed == 1000);
-  timer.running = true;
-  timer.tick(11484, 10000);
-  assert(timer.elapsed == 500);
+  timer.toggle(0xfffffff0ULL);
+  assert(timer.elapsed(0x1000003d8ULL) == 1000);
+  timer.toggle(0x1000003d8ULL);
+  assert(timer.elapsed(0x100001000ULL) == 1000);
+  timer.toggle(0x100001000ULL);
+  assert(timer.elapsed(0x100001000ULL+9500)%10000 == 500);
+  timer.reset(0, true);
+  assert(timer.elapsed(3000) == 3000);
   StaticJsonDocument<4096> catalog;
   auto list = catalog.to<JsonArray>();
   for (const auto& def : ModuleSettings::registry)

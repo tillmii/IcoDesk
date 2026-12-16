@@ -1,5 +1,5 @@
 import {createApp} from 'vue'
-import {validInterval} from './interval.js'
+import {dynamic,limit,validInstance} from './marketplace.js'
 import App from './App.vue'
 import Icon from './Icon.vue'
 import './style.css'
@@ -18,7 +18,7 @@ async function boot(){
       }
       const config=await get('/api/config')
       const catalog=await get('/api/modules')
-      if(!config.modules.some(m=>m.enabled)||config.modules.some(m=>m.name==="Community"?!validInterval(m.config):!catalog.some(d=>d.id===m.name)))throw Error()
+      if(!config.modules.some(m=>m.enabled)||config.modules.filter(dynamic).length>limit||config.modules.some(m=>dynamic(m)?!validInstance(m):!catalog.some(d=>d.id===m.name)))throw Error()
       device={config,catalog}
     }catch{
       root.textContent='IcoDesk nicht erreichbar. '

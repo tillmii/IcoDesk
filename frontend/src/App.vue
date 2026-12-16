@@ -1,7 +1,7 @@
 <script setup>
 import {computed,ref,watch,onMounted,onUnmounted} from 'vue'
-import CommunityStore from './CommunityStore.vue'
-import {time} from './interval.js'
+import Marketplace from './Marketplace.vue'
+import {definition,dynamic,hint,createInstance,validInstance} from './marketplace.js'
 import Device from './Device.vue'
 import {useDisplay} from './useDisplay.js'
 import {defaultCase,deviceModel,syncCase} from './appearance.js'
@@ -12,7 +12,7 @@ import SystemPanel from './SystemPanel.vue'
 import defaults from './config.json'
 import catalog from './catalog.json'
 const {device}=defineProps(['device'])
-const defs=Object.fromEntries((device?.catalog||catalog).map(d=>[d.id,d]))
+const native=Object.fromEntries((device?.catalog||catalog).map(d=>[d.id,d]))
 const dialog=ref(),pin=ref(''),error=ref(''),busy=ref(false),restartHost=ref('')
 const backup=ref(null)
 function restore(config){
@@ -63,20 +63,33 @@ onUnmounted(()=>{
   document.removeEventListener('visibilitychange',refreshCase)
   clearInterval(caseTimer)
 })
-const community=computed(()=>model.value.modules.find(m=>m.name==='Community'))
-defs.Community={get title(){return community.value?.config.title||'Community'},description:'Intervalltimer · Wiederholt sich automatisch',version:'1',fields:[]}
-function install(config){
-  if(community.value)return
-  model.value.modules.push({name:'Community',enabled:true,config:structuredClone(config)})
-  choose('Community')
-  expanded.value='Community'
-  notify('Zum Übernehmen bitte speichern.')
+const defs=computed(()=>{
+  const result={...native}
+  for(const m of model.value.modules.filter(dynamic)){
+    const pkg=definition(m)
+    result[m.name]={...pkg,title:m.config.title||pkg.title,version:'1',fields:[]}
+  }
+  return result
+})
+const states=ref({})
+watch(()=>model.value.modules.filter(dynamic).filter(m=>m.enabled).map(m=>m.name),names=>{
+  if(device)return
+  for(const key in states.value)if(!names.includes(key))delete states.value[key]
+  for(const m of model.value.modules)if(names.includes(m.name)&&!states.value[m.name])
+    states.value[m.name]={elapsed:0,started:m.config.engine==='reminder-v1'?Date.now():0}
+},{immediate:true})
+function install(pkg){
+  const entry=createInstance(pkg,model.value.modules)
+  if(!entry)return notify('Alle acht Plätze sind belegt.')
+  model.value.modules.push(entry)
+  choose(entry.name)
+  notify(entry.config.title+' hinzugefügt. Zum Übernehmen speichern.')
 }
-function removeCommunity(){
-  model.value.modules=model.value.modules.filter(m=>m.name!=='Community')
-  if(model.value.startModule==='Community')model.value.startModule=active.value[0].name
+function removeCommunity(name){
+  model.value.modules=model.value.modules.filter(m=>m.name!==name)
+  if(model.value.startModule===name)model.value.startModule=active.value[0].name
   expanded.value=''
-  choose(model.value.startModule)
+  if(selected.value===name)selected.value=model.value.startModule
   notify('Zum Entfernen bitte speichern.')
 }
 const dirty=computed(()=>JSON.stringify(model.value)!==saved.value)
@@ -129,7 +142,15 @@ function navigate(dir){
 function tap(){
   if(live.value)send('tap')
   else if(device)unlock()
-  else alternate.value=!alternate.value
+  else if(dynamic(item.value)){
+    const state=states.value[item.value.name],engine=item.value.config.engine
+    if(!state)return
+    if(engine==='reminder-v1')state.started=Date.now()
+    else if(engine==='interval-v1'||engine==='stopwatch-v1'){
+      if(state.started){state.elapsed+=Date.now()-state.started;state.started=0}
+      else state.started=Date.now()
+    }
+  }else alternate.value=!alternate.value
 }
 function notify(s){message.value=s;clearTimeout(timeout);timeout=setTimeout(()=>message.value='',3000)}
 function choose(name,dir){
@@ -168,6 +189,13 @@ watch([()=>model.value.rotationSeconds,selected,expanded,dragging,live],([second
 },{immediate:true})
 onUnmounted(()=>{clearInterval(rotation);clearTimeout(timeout)})
 function save(){
+  const bad=model.value.modules.find(m=>dynamic(m)&&!validInstance(m))
+  if(bad){
+    tab.value='Module'
+    expanded.value=bad.name
+    notify('Prüfe Titel, Zeiten und Phasen. Verwende druckbare ASCII-Zeichen.')
+    return
+  }
   if(device){
     if(!live.value)return unlock()
     backup.value=null
@@ -180,8 +208,8 @@ function save(){
     tab.value='Gerät';notify('Bitte prüfe die Geräteeinstellungen.');return
   }
   for(const m of model.value.modules){
-    if(defs[m.name].fields.some(f=>f.type==='number'&&(!Number.isInteger(m.config[f.key])||m.config[f.key]<f.min||m.config[f.key]>f.max))){
-      tab.value='Module';notify('Bitte prüfe die Optionen für '+defs[m.name].title+'.');return
+    if(defs.value[m.name].fields.some(f=>f.type==='number'&&(!Number.isInteger(m.config[f.key])||m.config[f.key]<f.min||m.config[f.key]>f.max))){
+      tab.value='Module';notify('Bitte prüfe die Optionen für '+defs.value[m.name].title+'.');return
     }
   }
   try{localStorage.setItem(key,JSON.stringify(model.value));saved.value=JSON.stringify(model.value);notify('Vorschau im Browser gespeichert.')}
@@ -234,22 +262,23 @@ function pick(obj,key,name){
   const [city,latitude,longitude]=places.find(p=>p[0]===name)
   obj[key]={name:city,latitude,longitude}
 }
-watch(tab,()=>expanded.value='')
+watch(tab,()=>expanded.value='',{flush:'sync'})
 </script>
 
 <template>
 <div class="app" @keydown.esc="enlarged=false">
 <header><div class="wrap flex items-center justify-between">
   <div class="brand flex items-center gap-3"><Icon name="brand" size="36"/>IcoDesk</div>
-  <nav class="flex" aria-label="Konfigurator"><button v-for="n in ['Gerät','Module','Design','System']" :key="n" :aria-pressed="tab===n" @click="tab=n"><Icon :name="n" size="18"/>{{n}}</button></nav>
+  <nav class="flex" aria-label="Konfigurator"><button v-for="n in ['Gerät','Module','Marketplace','Design','System']" :key="n" :aria-pressed="tab===n" @click="tab=n"><Icon :name="n" size="18"/>{{n}}</button></nav>
   <span class="demo" :class="{live:device}"><i></i>{{device?'Gerätemodus':'Demo-Modus'}}</span>
 </div></header>
 <form class="wrap" @submit.prevent="save">
-<div class="heading flex justify-between items-center"><h1>Konfigurator</h1>
+<div class="heading flex justify-between items-center"><h1>{{tab==='Marketplace'?'Marketplace':'Konfigurator'}}</h1>
   <div class="flex items-center gap-3"><button class="undo" type="button" aria-label="Änderungen verwerfen" title="Änderungen verwerfen" :disabled="!dirty" @click="revert"><Icon name="reset" size="18"/></button>
   <button class="primary" type="submit" :disabled="busy||!!restartHost"><Icon name="check" size="19"/>Speichern</button></div>
 </div>
-<main>
+<Marketplace v-if="tab==='Marketplace'" :model="model" :live="!!device" :dirty="dirty" @install="install" @manage="tab='Module'"/>
+<main v-show="tab!=='Marketplace'">
 <section class="stage" :class="{enlarged}" @keydown.left.prevent="navigate(-1)" @keydown.right.prevent="navigate(1)">
   <div class="stagehead flex items-center justify-between">
     <div v-if="device" class="stream" :class="{online:live&&!liveStatus}">
@@ -262,7 +291,7 @@ watch(tab,()=>expanded.value='')
   </div>
   <div class="scene">
     <button type="button" class="arrow" aria-label="Vorheriges Modul" @click="navigate(-1)"><Icon name="left"/></button>
-    <Device type="button" :model="model" :item="item" :step="step" :shell="streaming?shell:0" :alternate="alternate" @turn="navigate" @click="tap">
+    <Device type="button" :model="model" :item="item" :state="states[item.name]" :step="step" :shell="streaming?shell:0" :alternate="alternate" @turn="navigate" @click="tap">
       <template v-if="device">
         <canvas v-if="live" ref="canvas" @vue:mounted="paint" class="lcd" width="128" height="160" aria-label="Livebild des IcoDesk"/>
         <span v-else class="lcd locked"><Icon name="lock" size="24"/>{{connecting?'Verbinde …':'Freischalten'}}</span>
@@ -277,7 +306,7 @@ watch(tab,()=>expanded.value='')
   </div>
   <template v-else>
   <div class="triangles flex justify-center"><button type="button" v-for="m in model.modules" :key="m.name" :aria-label="'Vorschau '+defs[m.name].title" :aria-pressed="m===item" :class="{off:!m.enabled}" @click="choose(m.name)"><span/></button></div>
-  <div class="caption"><strong>{{defs[item.name].title}}</strong><span v-if="!item.enabled"> · inaktiv</span><p>{{item.name==='Community'?'Tippen zum Starten oder Pausieren':item.name==='WiFi'?'Beispieldaten':item.name==='Logo'?'Tippen zum Pausieren oder Starten':item.name==='Weather'?'Beispieldaten · Tippen für '+(!!item.config.forecast!==alternate?'aktuell':'morgen'):'Tippen für '+(!!item.config.showDate!==alternate?'Uhrzeit':'Datum')}}</p></div>
+  <div class="caption"><strong>{{defs[item.name].title}}</strong><span v-if="!item.enabled"> · inaktiv</span><p>{{dynamic(item)?hint(item.config):item.name==='WiFi'?'Beispieldaten':item.name==='Logo'?'Tippen zum Pausieren oder Starten':item.name==='Weather'?'Beispieldaten · Tippen für '+(!!item.config.forecast!==alternate?'aktuell':'morgen'):'Tippen für '+(!!item.config.showDate!==alternate?'Uhrzeit':'Datum')}}</p></div>
   </template>
 </section>
 <section class="panel">
@@ -290,8 +319,8 @@ watch(tab,()=>expanded.value='')
       <div class="row">
         <span draggable="true" class="drag touch-none" title="Verschieben" @touchstart.prevent="dragging=m.name" @touchmove.prevent="touchMove" @touchend.prevent="touchEnd" @touchcancel="dragging=over=''" @dragstart="dragging=m.name;$event.dataTransfer.setData('text/plain',m.name)" @dragend="dragging=over=''"><Icon name="drag"/></span>
         <button type="button" class="module" @click="choose(m.name);expanded=expanded===m.name?'':m.name" :aria-expanded="expanded===m.name">
-          <span class="tile" :class="m.name"><Icon :name="m.name==='Community'?'DateTime':m.name" size="23" /></span>
-          <span class="meta"><strong>{{defs[m.name].title}}</strong><small>{{m.name==='Community'?'Community · Intervalltimer':m.name==='Weather'?m.config.location.name:m.name==='Logo'?(m.config.animate?'Animiert':'Statisch'):m.name==='DateTime'?'Zeit und Datum':'Status und PIN'}}</small></span>
+          <span class="tile" :class="m.name"><Icon :name="dynamic(m)?'Marketplace':m.name" size="23" /></span>
+          <span class="meta"><strong>{{defs[m.name].title}}</strong><small>{{dynamic(m)?'Marketplace · '+definition(m).title:m.name==='Weather'?m.config.location.name:m.name==='Logo'?(m.config.animate?'Animiert':'Statisch'):m.name==='DateTime'?'Zeit und Datum':'Status und PIN'}}</small></span>
         </button>
         <span v-if="defs[m.name].required" class="fixedmodule" title="Immer aktiv"><Icon name="lock" size="16"/></span>
         <button v-else type="button" class="switch" role="switch" :aria-label="defs[m.name].title+' aktiv'" :aria-checked="m.enabled" @click="toggle(m)"></button>
@@ -299,9 +328,19 @@ watch(tab,()=>expanded.value='')
       </div>
       <div v-if="expanded===m.name" class="options">
         <p>{{defs[m.name].description}} · v{{defs[m.name].version}}</p>
-        <template v-if="m.name==='Community'">
-          <p>{{m.config.phases.map(p=>p.label+' '+time(p.seconds)).join(' · ')}}</p>
-          <button type="button" style="width:auto;padding:0 10px;color:#ffafa2" @click="removeCommunity">Modul entfernen</button>
+        <template v-if="dynamic(m)">
+          <p>{{hint(m.config)}} Titel und Phasen in ASCII ohne führendes Leerzeichen.</p>
+          <label>Titel<input v-model="m.config.title" required maxlength="18"></label>
+          <label v-if="m.config.engine==='world-v1'">UTC-Versatz (min)<input type="number" v-model.number="m.config.offset" required min="-720" max="840"></label>
+          <label v-if="m.config.engine==='countdown-v1'">Zieldatum<input type="date" v-model="m.config.date" required min="2000-01-01" max="2099-12-31"></label>
+          <label v-if="m.config.engine==='reminder-v1'">Intervall (min)<input type="number" v-model.number="m.config.minutes" required min="1" max="1440"></label>
+          <div v-for="(phase,j) in m.config.phases" :key="j" class="phase">
+            <input :aria-label="'Phase '+(j+1)" v-model="phase.label" maxlength="10" required>
+            <input type="number" :aria-label="'Sekunden Phase '+(j+1)" v-model.number="phase.seconds" min="1" max="3599" required> s
+            <button type="button" aria-label="Phase entfernen" :disabled="m.config.phases.length===1" @click="m.config.phases.splice(j,1)">×</button>
+          </div>
+          <button type="button" class="addphase" v-if="m.config.phases?.length<8" @click="m.config.phases.push({label:'Pause',seconds:60})">+ Phase</button>
+          <button type="button" class="remove" @click="removeCommunity(m.name)">Modul entfernen</button>
         </template>
         <template v-for="f in defs[m.name].fields" :key="f.key">
         <Location v-if="device&&f.type==='location'" :label="f.label" v-model="m.config[f.key]"/>
@@ -316,7 +355,7 @@ watch(tab,()=>expanded.value='')
       </div>
     </article>
     </div>
-    <CommunityStore v-if="!community" @install="install"/>
+    <button type="button" class="browse" @click="tab='Marketplace'"><Icon name="Marketplace"/>Module entdecken</button>
   </template>
   <template v-else-if="tab==='Design'">
     <h2>Design</h2><p>{{device?(live?'Displayfarben erscheinen direkt am Gerät. Erst Speichern übernimmt sie dauerhaft.':'Schalte das Gerät frei, um Farben live zu testen.'):'Wähle ein Farbschema oder mische deine eigenen Farben.'}}</p>
@@ -352,8 +391,8 @@ watch(tab,()=>expanded.value='')
     <p v-if="unlocking">Pfeile und Display steuern das echte Gerät. Die WLAN-Ansicht zeigt auch die PIN.</p>
     <template v-if="backup">
       <p><strong>{{backup.name}} · {{backup.hostname}}.local</strong></p>
-      <p>Startmodul · {{backup.startModule==='Community'?backup.modules.find(m=>m.name==='Community').config.title:defs[backup.startModule].title}}</p>
-      <p>Aktiv · {{backup.modules.filter(m=>m.enabled).map(m=>m.name==='Community'?m.config.title:defs[m.name].title).join(' → ')}}</p>
+      <p>Startmodul · {{backup.modules.find(m=>m.name===backup.startModule).config.title||native[backup.startModule]?.title}}</p>
+      <p>Aktiv · {{backup.modules.filter(m=>m.enabled).map(m=>dynamic(m)?m.config.title:native[m.name].title).join(' → ')}}</p>
       <div class="flex gap-2 my-3"><span v-for="(c,k) in backup.colors" :key="k" :title="colorNames[k]+' '+c" class="rounded-full w-6 h-6 border border-gray-500" :style="{background:c}"></span></div>
       <p>Die Sicherung ersetzt die Geräteeinstellungen. Die WLAN-Zugangsdaten bleiben erhalten.</p>
       <p v-if="dirty" role="alert">Ungespeicherte Änderungen gehen beim Wiederherstellen verloren.</p>

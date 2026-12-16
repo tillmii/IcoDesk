@@ -3,7 +3,7 @@
 #include "Community.h"
 
 namespace ConfigSchema {
-constexpr size_t capacity = 4096;
+constexpr size_t capacity = 12288;
 constexpr const char* colorKeys[] = {"background", "foreground", "accent", "danger"};
 constexpr const char* berlin = "CET-1CEST,M3.5.0,M10.5.0/3";
 
@@ -72,14 +72,17 @@ inline bool valid(JsonObjectConst root)
     if (!ModuleSettings::color(root["colors"][key].as<const char*>())) return false;
 
   auto modules = root["modules"].as<JsonArrayConst>();
-  bool startFound = false, installed = false;
+  bool startFound = false;
+  size_t installed = 0;
+  const char* ids[Community::limit];
   for (JsonObjectConst entry : modules)
   {
-    if (entry["name"] != "Community") continue;
-    if (installed || !entry["enabled"].is<bool>() ||
-        !Community::valid(entry["config"].as<JsonObjectConst>())) return false;
-    installed = true;
-    startFound = entry["enabled"] && root["startModule"] == "Community";
+    if (!Community::dynamic(entry)) continue;
+    if (installed >= Community::limit || !Community::validEntry(entry)) return false;
+    const char* id = entry["name"];
+    for (size_t i=0; i<installed; ++i) if (!strcmp(ids[i], id)) return false;
+    ids[installed++] = id;
+    if (entry["enabled"] && root["startModule"] == id) startFound = true;
   }
   if (modules.size() != ModuleSettings::count + installed) return false;
   for (const auto& def : ModuleSettings::registry)

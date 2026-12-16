@@ -1,4 +1,4 @@
-import {validInterval} from './interval.js'
+import {dynamic,limit,validInstance} from './marketplace.js'
 import {hasCase} from './appearance.js'
 const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)
 const color=v=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v)
@@ -28,12 +28,12 @@ export async function readBackup(file,catalog,defaults){
   if(!record(colors)||!Object.keys(defaults.colors).every(k=>color(colors[k])))throw Error('Ungültige Displayfarben.')
   if(!Array.isArray(modules)||!modules.length)throw Error('Die Modulliste fehlt.')
   const missing=new Map(catalog.map(d=>[d.id,d]))
-  let installed=false
+  const installed=new Set()
   const entries=modules.map(m=>{
-    if(m?.name==='Community'){
-      if(installed||typeof m.enabled!=='boolean'||!validInterval(m.config))throw Error('Ungültiges Community-Modul.')
-      installed=true
-      return {name:m.name,enabled:m.enabled,config:m.config}
+    if(dynamic(m)){
+      if(installed.size>=limit||installed.has(m.name)||!validInstance(m))throw Error('Ungültiges Community-Modul.')
+      installed.add(m.name)
+      return m
     }
     const def=missing.get(m?.name)
     if(!def||typeof m.enabled!=='boolean'||(def.required&&!m.enabled)||!record(m.config))

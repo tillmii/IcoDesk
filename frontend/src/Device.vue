@@ -1,29 +1,12 @@
 <script setup>
 import {computed,ref,watch,onMounted,onUnmounted} from 'vue'
-import {time} from './interval.js'
-const props=defineProps(['item','model','step','alternate','shell'])
+import ModuleFace from './ModuleFace.vue'
+const props=defineProps(['item','model','step','alternate','shell','state'])
 const emit=defineEmits(['turn','click'])
 const frames=import.meta.glob('./frames/*.svg',{eager:true,query:'?raw',import:'default'})
 const frame=ref(1),now=ref(new Date())
 const image=computed(()=>frames['./frames/'+(props.shell||frame.value)+'_IcoDesk_Animation.svg'])
 const options=computed(()=>props.item.config)
-const elapsed=ref(0)
-let started=0
-watch(()=>props.item,()=>{elapsed.value=0;started=0})
-watch(()=>props.alternate,running=>{
-  if(props.item.name!=='Community')return
-  if(running)started=Date.now()
-  else if(started){elapsed.value+=Date.now()-started;started=0}
-})
-const phase=computed(()=>{
-  const phases=options.value.phases
-  const ms=elapsed.value+(props.alternate?Math.max(0,now.value.getTime()-started):0)
-  let t=Math.floor(ms/1000)%phases.reduce((n,p)=>n+p.seconds,0)
-  for(const p of phases){
-    if(t<p.seconds)return {label:p.label,left:time(p.seconds-t)}
-    t-=p.seconds
-  }
-})
 const screen=computed(()=>props.model.colors)
 const local=computed(()=>({timeZone:props.model.timezone==='UTC0'?'UTC':'Europe/Berlin'}))
 const day=computed(()=>now.value.toLocaleDateString('de-DE',{...local.value,weekday:'long'}))
@@ -56,7 +39,7 @@ function finish(e){
   <span class="shell" v-html="image"></span>
   <slot>
   <span class="lcd" :style="{background:screen.background,color:screen.foreground}">
-    <template v-if="item.name==='Community'"><small>{{options.title}}</small><em>{{phase.label}}</em><b>{{phase.left}}</b><strong>{{alternate?'Pause':'Start'}}</strong></template>
+    <ModuleFace v-if="options.engine" :config="options" :timezone="model.timezone" :state="state"/>
     <template v-else-if="item.name==='Weather'">
       <strong>{{options.location.name}}</strong>
       <svg viewBox="0 0 80 56" class="sky" fill="none" aria-hidden="true">
