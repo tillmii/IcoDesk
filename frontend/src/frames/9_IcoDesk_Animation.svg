@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<!-- Generator: Adobe Illustrator 27.3.1, SVG Export Plug-In . SVG Version: 6.00 Build 0)  -->
+<?xml-stylesheet type="text/css" href="style.css"?><svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+	 viewBox="0 0 1000 1000" style="enable-background:new 0 0 1000 1000;" xml:space="preserve">
+<g id="_x30_9" data-v-11ab59a9="">
+	<g id="Lid_00000005266192279539701440000005237718023100608130_" data-v-11ab59a9="">
+		<polygon id="Light_00000140700866965493328070000004577013408290015150_" class="ico-color" points="937.11,275.6
+			892.32,297.53 500,327.25 142.93,238.98 138,143.09 500,28.07 663.8,74.7 		" data-v-11ab59a9=""/>
+		<polygon id="Shadow_00000056424053651402101670000018411791656537194897_" class="ico-color-dark" points="892.316,297.532
+			937.11,275.601 663.804,74.705 138.004,143.09 142.93,238.972 		" data-v-11ab59a9=""/>
+	</g>
+	<g id="IcoDesk_00000085949900629436602230000009757389811904150972_" data-v-11ab59a9="">
+		<g id="Body_00000001665415247162368420000016448234616229042831_" data-v-11ab59a9="">
+			<polygon class="ico-color" points="949.985,645.291 499.996,971.932 50.025,645.291 224.788,119.607 775.203,119.607 			" data-v-11ab59a9=""/>
+			<polygon class="ico-color" points="499.996,971.932 246.731,821.886 50.025,645.291 			" data-v-11ab59a9=""/>
+			<polygon class="ico-color" points="224.788,119.607 50.025,645.291 50.043,645.143 91.579,340.944 			" data-v-11ab59a9=""/>
+			<polygon class="ico-color" points="949.985,645.291 753.261,821.886 499.996,971.932 			" data-v-11ab59a9=""/>
+			<polygon class="ico-color" points="949.985,645.291 775.203,119.607 908.413,340.944 949.967,645.143 			" data-v-11ab59a9=""/>
+		</g>
+		<g id="BodyShadows_00000001660768576642407010000012751070815243281804_" data-v-11ab59a9="">
+			<polygon class="ico-color-dark" points="949.985,645.291 753.261,821.886 499.996,971.932 			" data-v-11ab59a9=""/>
+			<polygon class="ico-color-dark" points="950,645.254 908.421,340.944 775.212,119.607 			" data-v-11ab59a9=""/>
+			<polygon class="ico-color-dark" points="499.996,971.932 246.731,821.886 50.025,645.291 			" data-v-11ab59a9=""/>
+			<polygon class="ico-color-dark" points="50,645.254 91.579,340.944 224.788,119.607 			" data-v-11ab59a9=""/>
+		</g>
+
+			<rect id="Screen_00000024697854515704296090000011083312610290550435_" x="352.707" y="327.253" style="display:none;" width="294.597" height="347.585" data-v-11ab59a9=""/>
+		<g id="Connector_00000163032041947087046390000009355027019752934078_" data-v-11ab59a9="">
+			<polygon class="ico-accent" points="91.579,340.944 91.579,324.293 224.788,102.956 224.788,119.607 			" data-v-11ab59a9=""/>
+			<rect x="224.788" y="102.956" class="ico-accent" width="550.415" height="16.651" data-v-11ab59a9=""/>
+			<polygon class="ico-accent" points="908.421,340.944 908.421,324.293 775.212,102.956 775.212,119.607 			" data-v-11ab59a9=""/>
+		</g>
+		<g id="Lid_00000122694952108005458110000009893359739361517730_" style="display:none;" data-v-11ab59a9="">
+			<polygon style="display:inline;fill:#B3B3B3;" points="775.203,102.956 224.788,102.956 499.996,28.068 			" data-v-11ab59a9=""/>
+			<path style="display:inline;opacity:0.3;" d="M575.111,78.761c0,7.789-33.635,14.098-75.115,14.098s-75.097-6.309-75.097-14.098
+				c0-7.771,33.617-14.079,75.097-14.079S575.111,70.991,575.111,78.761z" data-v-11ab59a9=""/>
+		</g>
+	</g>
+</g>
+<g id="Layer_1" data-v-11ab59a9="">
+</g>
+</svg>

@@ -1,0 +1,6 @@
+{
+  "name":"icodesk-preview","private":true,"type":"module",
+  "scripts":{"dev":"node node_modules/vite/bin/vite.js","build":"node node_modules/vite/bin/vite.js build","build:device":"node node_modules/vite/bin/vite.js build --mode firmware --outDir dist-device","preview":"node node_modules/vite/bin/vite.js preview"},
+  "dependencies":{"vue":"3.4.15"},
+  "devDependencies":{"@vitejs/plugin-vue":"5.0.3","vite":"5.0.12","postcss":"8.4.35","tailwindcss":"3.4.1","autoprefixer":"10.4.17"}
+}

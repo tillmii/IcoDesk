@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "name": "IcoDesk",
+  "hostname": "icodesk",
+  "timezone": "CET-1CEST,M3.5.0,M10.5.0/3",
+  "startModule": "DateTime",
+  "rotationSeconds": 0,
+  "colors": {
+    "background": "#000000",
+    "foreground": "#FFFFFF",
+    "accent": "#00FFFF",
+    "danger": "#FF0000"
+  },
+  "modules": [
+    {
+      "name": "Logo",
+      "enabled": true,
+      "config": {
+        "animate": true,
+        "animationSpeed": 120,
+        "logoColor": "#40E0D0"
+      }
+    },
+    {
+      "name": "DateTime",
+      "enabled": true,
+      "config": {
+        "showDate": false
+      }
+    },
+    {
+      "name": "WiFi",
+      "enabled": true,
+      "config": {}
+    },
+    {
+      "name": "Weather",
+      "enabled": true,
+      "config": {
+        "location": {
+          "name": "Berlin",
+          "latitude": 52.52437,
+          "longitude": 13.41053
+        },
+        "forecast": false
+      }
+    }
+  ]
+}

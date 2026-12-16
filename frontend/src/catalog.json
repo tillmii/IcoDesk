@@ -1,0 +1,90 @@
+[
+  {
+    "id": "Logo",
+    "title": "Logo",
+    "description": "IcoDesk-Logo mit optionaler Animation",
+    "icon": "◈",
+    "version": "1.0.0",
+    "required": false,
+    "fields": [
+      {
+        "key": "animate",
+        "label": "Animation starten",
+        "type": "checkbox"
+      },
+      {
+        "key": "animationSpeed",
+        "label": "Schrittdauer in ms",
+        "type": "number",
+        "min": 20,
+        "max": 5000
+      },
+      {
+        "key": "logoColor",
+        "label": "Logofarbe",
+        "type": "color"
+      }
+    ],
+    "defaults": {
+      "animate": true,
+      "animationSpeed": 120,
+      "logoColor": "#40E0D0"
+    }
+  },
+  {
+    "id": "DateTime",
+    "title": "Uhrzeit",
+    "description": "Per Knopfdruck zwischen Uhrzeit und Datum wechseln",
+    "icon": "◷",
+    "version": "1.0.0",
+    "required": false,
+    "fields": [
+      {
+        "key": "showDate",
+        "label": "Mit Datum beginnen",
+        "type": "checkbox"
+      }
+    ],
+    "defaults": {
+      "showDate": false
+    }
+  },
+  {
+    "id": "WiFi",
+    "title": "WLAN",
+    "description": "Verbindung, PIN und WLAN-Reset",
+    "icon": "⌁",
+    "version": "1.0.0",
+    "required": true,
+    "fields": [],
+    "defaults": {}
+  },
+  {
+    "id": "Weather",
+    "title": "Wetter",
+    "description": "Aktuell und morgen · Open-Meteo",
+    "icon": "☀",
+    "version": "1.0.0",
+    "required": false,
+    "fields": [
+      {
+        "key": "location",
+        "label": "Standort",
+        "type": "location"
+      },
+      {
+        "key": "forecast",
+        "label": "Mit der Vorhersage starten",
+        "type": "checkbox"
+      }
+    ],
+    "defaults": {
+      "location": {
+        "name": "Berlin",
+        "latitude": 52.52437,
+        "longitude": 13.41053
+      },
+      "forecast": false
+    }
+  }
+]
