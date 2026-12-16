@@ -1,0 +1,138 @@
+// Host test. Compile with src and ArduinoJson/src on the include path.
+#include "ConfigSchema.h"
+#include "modules/WeatherData.h"
+#include <cassert>
+#include <iostream>
+
+// No display hardware in the host build.
+IcoMod* ModuleSettings::Logo::create(JsonObjectConst) { return nullptr; }
+IcoMod* ModuleSettings::DateTime::create(JsonObjectConst) { return nullptr; }
+IcoMod* ModuleSettings::Network::create(JsonObjectConst) { return nullptr; }
+IcoMod* ModuleSettings::Weather::create(JsonObjectConst) { return nullptr; }
+
+int main()
+{
+  StaticJsonDocument<ConfigSchema::capacity> doc;
+  ConfigSchema::defaults(doc);
+  auto valid = [&]() { return !doc.overflowed() && ConfigSchema::valid(doc.as<JsonObjectConst>()); };
+  assert(valid());
+  doc.remove("body");
+  assert(!valid());
+  doc.remove("ring");
+  assert(valid());
+  doc["body"] = "#001122";
+  doc["ring"] = "invalid";
+  assert(!valid());
+  doc["ring"] = "#c0a3ff";
+  assert(valid());
+  auto extra = doc["modules"].createNestedObject();
+  extra["name"] = "Community";
+  extra["enabled"] = true;
+  doc["startModule"] = "Community";
+  auto cfg = extra.createNestedObject("config");
+  cfg["engine"] = "interval-v1";
+  cfg["title"] = "Test";
+  auto phases = cfg.createNestedArray("phases");
+  assert(!valid());
+  for (int i = 0; i < 8; ++i)
+  {
+    auto phase = phases.createNestedObject();
+    phase["label"] = "Fokus";
+    phase["seconds"] = 3599;
+  }
+  assert(valid());
+  phases[0]["seconds"] = 0;
+  assert(!valid());
+  phases[0]["seconds"] = 1;
+  extra["enabled"] = false;
+  assert(!valid());
+  extra["enabled"] = true;
+  assert(valid());
+  std::string installed;
+  serializeJson(doc, installed);
+  assert(!deserializeJson(doc, installed));
+  assert(valid());
+  doc["modules"][4]["config"]["engine"] = "script";
+  assert(!valid());
+  ConfigSchema::defaults(doc);
+  Community::Timer timer;
+  timer.tick(0xfffffff0u, 10000);
+  timer.running = true;
+  timer.tick(984, 10000);
+  assert(timer.elapsed == 1000);
+  timer.running = false;
+  timer.tick(1984, 10000);
+  assert(timer.elapsed == 1000);
+  timer.running = true;
+  timer.tick(11484, 10000);
+  assert(timer.elapsed == 500);
+  StaticJsonDocument<4096> catalog;
+  auto list = catalog.to<JsonArray>();
+  for (const auto& def : ModuleSettings::registry)
+  {
+    def.describe(list.createNestedObject());
+    assert(ModuleSettings::find(def.id));
+  }
+  assert(!catalog.overflowed());
+  assert(list[0]["fields"][1]["min"] == 20);
+  assert(list[2]["required"] == true);
+  assert(list[0]["defaults"]["animationSpeed"] == 120);
+  std::string json;
+  serializeJson(doc, json);
+  assert(!deserializeJson(doc, json));
+  assert(valid());
+  assert(doc["modules"][1]["name"] == doc["startModule"]);
+  doc["modules"].remove(3);
+  doc["modules"][0]["config"]["animationSpeed"] = 250;
+  assert(!valid());
+  ConfigSchema::addMissingModules(doc);
+  assert(valid());
+  assert(doc["modules"][0]["config"]["animationSpeed"] == 250);
+  assert(doc["modules"][3]["name"] == "Weather");
+  assert(doc["modules"][3]["enabled"] == false);
+  auto place = doc["modules"][3]["config"]["location"].as<JsonObject>();
+  assert(place["name"] == "Berlin");
+  place["latitude"] = -91;
+  assert(!valid());
+  place["latitude"] = -33.9;
+  assert(valid());
+  place["longitude"] = 181;
+  assert(!valid());
+  ConfigSchema::defaults(doc);
+  doc["modules"][1]["enabled"] = false;
+  assert(!valid());
+  doc["startModule"] = "Logo";
+  assert(valid());
+  doc["modules"][2]["enabled"] = false;
+  assert(!valid());
+  doc["modules"][2]["enabled"] = true;
+  doc["modules"][1]["name"] = "Logo";
+  assert(!valid());
+  ConfigSchema::defaults(doc);
+  doc["hostname"] = "-bad";
+  assert(!valid());
+  doc["hostname"] = "desk-2";
+  doc["rotationSeconds"] = 20;
+  doc["timezone"] = "UTC0";
+  assert(valid());
+  doc["rotationSeconds"] = -1;
+  assert(!valid());
+  doc["rotationSeconds"] = 0;
+  doc["colors"]["danger"] = "#00XY00";
+  assert(!valid());
+  ConfigSchema::defaults(doc);
+  doc["modules"][0]["config"]["animationSpeed"] = 0;
+  assert(!valid());
+  assert(!deserializeJson(doc, R"({"current":{"temperature_2m":-1.5,"is_day":0,"weather_code":0},
+    "daily":{"time":["2026-12-31","2027-01-01"],"weather_code":[0,73],
+    "temperature_2m_min":[-2,-5],"temperature_2m_max":[3,1]}})"));
+  WeatherData::Reading sample = {};
+  assert(WeatherData::parse(doc.as<JsonObjectConst>(),sample));
+  assert(sample.night && sample.current == -1.5 && sample.low == -5 && sample.high == 1);
+  assert(WeatherData::sky(sample.nextCode) == WeatherData::Snow);
+  assert(!strcmp(sample.tomorrow, "2027-01-01"));
+  doc["daily"]["temperature_2m_min"][1] = nullptr;
+  assert(!WeatherData::parse(doc.as<JsonObjectConst>(),sample));
+  assert(sample.low == -5);
+  std::cout << "Config and weather tests passed\n";
+}

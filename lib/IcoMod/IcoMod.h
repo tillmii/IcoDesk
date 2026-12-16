@@ -18,6 +18,7 @@ class IcoMod
     virtual void onClick() = 0;
     virtual void initialize() = 0;
     virtual void refresh() = 0;
+    virtual void deactivate() {}
   protected:
     Adafruit_ST7735* _tft;
     unsigned int* _colors;

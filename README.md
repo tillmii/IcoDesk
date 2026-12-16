@@ -1,1 +1,185 @@
 # IcoDesk
+
+## Local web interface
+
+After Wi-Fi setup, open http://icodesk.local/ or use the IP address on
+the WLAN screen. The site is part of the firmware. The hostname changes
+if you edit it. Devices on the same network can read the settings over
+HTTP. Unlock the tab with the six-digit PIN on the WLAN screen. The PIN changes
+on restart. Opening a PIN dialog temporarily shows the WLAN module with a
+larger PIN and pauses rotation. Successful entry, cancellation or page exit
+restores the previous module. If the browser disappears without notifying
+the device, the prompt ends after 60 seconds. Turn the encoder to dismiss
+it locally. Repeated requests cannot extend the deadline. After a timeout
+or cancellation after 15 seconds, automatic display pauses for 15 seconds.
+The regular WLAN module is still accessible. Use a trusted network and keep
+this service off the public internet.
+Settings apply directly after saving. Only a hostname change restarts the
+device. The configured start module is used at the next boot. The screen
+keeps its current module if still enabled. Case and ring colors are stored
+on the IcoDesk and included in backups. They only affect the web rendering.
+Visible tabs refresh them every ten seconds and when returning to the tab.
+On an older device configuration, save once from the browser whose local
+colors you want to keep. Older backups preserve the current case colors.
+Only the standalone demo simulates the display. The device UI
+mirrors the 128 × 160 display and stores a boot-specific session key in
+sessionStorage so reloading the tab does not require the PIN again. Locking
+clears the key in this tab. Firmware uploads still require the PIN.
+The arrows, swipes and taps control the device. Swipe right for the next
+module or left for the previous one. Long presses stay local.
+The mirror includes the PIN when the WLAN screen is visible. Use it only on a
+trusted network because the device serves HTTP. Hidden tabs pause polling.
+After the initial HTTP frame, the browser subscribes on port 81 at
+`/api/stream`. A one-second heartbeat carries the session key and optional
+test colors. The server pushes changed targets and allows two unacknowledged
+images per client. A one-byte heartbeat reply contains no pixels.
+Image packets begin with the format (0 raw, 1 RLE, 2 XOR against the preceding
+target then RLE) and signed direction. RLE uses (count, byte) pairs. The
+uncompressed target contains 10,273 bytes including the module index.
+The browser draws the slide and shell on the same 250 ms timeline, respecting
+reduced motion. The FPS counter measures received device images. Hover over it
+to see the transport and timing of the last completed browser transition.
+If the socket is unavailable, the browser falls back to HTTP polling
+(5–12 Hz, HTTP 204 for unchanged frames) and retries the socket after 15 s.
+Live streaming temporarily disables Wi-Fi power saving for lower latency.
+The previous setting returns after the stream heartbeat and HTTP activity expire.
+
+Display colors under **Design** are applied in RAM while the unlocked tab
+is visible. Undo restores saved colors. Five seconds without a renewal also
+restores saved colors. Returning to the tab reapplies pending edits.
+Only **Speichern** writes settings to storage.
+
+## Building
+
+Install Node.js 22 and run `npm install` in `frontend` on a fresh checkout.
+PlatformIO runs `scripts/embed_web.py` before compilation. It builds the
+device UI, gzip-compresses it and generates `src/generated/ConfigPage.h`.
+The generated file is ignored by Git. Run `npm run build` inside `frontend`
+for a separate offline demo. No filesystem upload is needed.
+
+## Local configuration
+
+The System tab polls `/api/system` every three seconds while visible. The
+heap values describe internal heap memory. The low-water mark and largest
+free block help distinguish allocation pressure from overall free space.
+The firmware percentage refers to the running app slot, not the entire flash.
+
+On the System tab, choose a downloaded JSON file under **Konfiguration
+wiederherstellen**. Check the preview and confirm in the unlocked tab to replace
+settings. Cancel preserves unsaved edits. WLAN credentials and the PIN are
+not imported. Older backups gain missing modules with their defaults.
+This restores settings on a working filesystem, not the partition layout.
+
+### One-time migration from the original 4 MiB layout
+
+The default environment and its `icodesk-large` alias use two 1536 KiB OTA
+slots and 896 KiB of LittleFS. If System shows 1280 KiB per slot, follow
+these steps **before the first upload**. LittleFS moves from 0x290000 to
+0x310000. NVS stays in place. Do not erase the entire flash.
+
+1. With the original layout still running, download the active JSON from
+   System. Check the file, keep a separate copy and back up any other
+   LittleFS files separately. The JSON is not a full filesystem backup.
+2. Put the saved settings in `data/config.json` and any other files under
+   `data/`. Confirm the entire directory is intended for this device.
+3. Before uploading anything, build both images with
+   `pio run` and `pio run -t buildfs`.
+4. Only when ready to replace the old filesystem, use USB and run
+   `pio run -t upload` followed by `pio run -t uploadfs`. Reset the board
+   and check settings and partition sizes. For later firmware updates use
+   only `pio run -t upload`. Reverting the layout also requires migration.
+
+### Default storage behavior
+
+Flash the firmware normally. No filesystem image is required. Uploading a
+filesystem image can overwrite settings. First boot creates `/config.json`
+on LittleFS. Only a blank partition is formatted automatically.
+
+The local firmware reads `ConfigManager::current()` at boot. To change
+settings, copy the configuration into a separate JSON document, edit the
+copy and call `ConfigManager::save(copy.as<JsonObjectConst>())` from one
+writer. After a successful save, the web task calls
+`ConfigManager::applyFromWeb` to hand the document to the display loop.
+Never call that blocking function from the display loop. The previous valid configuration
+is kept in `/config.bak`. WLAN credentials are stored separately.
+
+| Field | Accepted values |
+| --- | --- |
+| version | 1 |
+| name | Device name up to 32 bytes, used on the setup page |
+| hostname | Single hostname label up to 31 characters |
+| timezone | `CET-1CEST,M3.5.0,M10.5.0/3` (Berlin) or `UTC0` |
+| colors | background, foreground, accent and danger in `#RRGGBB` |
+| startModule | Name of an enabled module |
+| rotationSeconds | 0 disables rotation, otherwise 1–86400 seconds |
+| modules | Array in navigation order with name, enabled and config per entry |
+
+Each registered module must occur once. WiFi stays enabled for recovery.
+Logo supports logoColor, animationSpeed (20–5000 ms) and animate.
+DateTime supports showDate.
+
+## Native modules
+
+### Weather
+
+On an existing device, enable **Wetter** and expand **Optionen** to choose
+a city. Search by name or postal code and select a result before saving.
+The browser sends the query to [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api)
+(GeoNames). The selected name and coordinates are part of the LAN-readable
+configuration. Berlin is the default.
+
+While enabled, the device sends the coordinates to [Open-Meteo](https://open-meteo.com/)
+over HTTPS after clock synchronization. No API key is needed for personal
+use. A press toggles current conditions and tomorrow's local minimum and
+maximum in °C. Successful requests repeat every 15 minutes. Failed requests
+retry after one minute. The last valid reading stays in RAM until restart.
+
+### Adding a module
+
+Use the DateTime pair in `src/modules/` as a template. Define a stable ID,
+display title, description, glyph, version, fields and factory. Use
+`Role::Normal` for ordinary screens. The factory returns an IcoMod instance
+that lives for the entire boot. Each save calls the factory again, so update
+the instance with the new options. Use `deactivate()` to pause background
+work when the user disables the module. Add the header and definition to
+`src/ModuleSettings.h` and rebuild. The host test uses stub factories.
+
+`GET /api/modules` provides the catalog used by the configuration page.
+Checkbox, bounded integer, location and color fields share the same definitions for
+defaults, validation and rendering. Existing files gain missing modules at
+the end of the list in memory, persisted on the next save. Optional additions
+start disabled on existing devices. Renamed IDs, removed modules or changes
+to existing fields still need an explicit migration. Keep the module count
+within 16 and both JSON documents within their respective 4096-byte pools.
+
+### Local firmware updates (from 0.2.0)
+
+Install the first OTA-capable build over USB with PlatformIO Upload on the
+1536 KiB layout. For later updates, build with PlatformIO and select
+`.pio/build/esp32doit-devkit-v1/firmware.bin` in System → Firmware aktualisieren.
+Save pending edits and export settings first. Enter the current six-digit
+PIN displayed by the WLAN module. Leave power connected until the new slot
+responds. Reload the page to use the new embedded configurator.
+
+Use only trusted builds on a trusted LAN. HTTP carries the PIN unencrypted.
+The target marker and ESP image validation do not authenticate the publisher.
+The update writes the inactive application slot and changes boot selection
+after validation. It cannot change the partition layout. There is no
+application-level rollback if a valid image fails to start. Recover via USB
+using a known working firmware build without erasing flash or uploading LittleFS.
+
+### Community timers (0.3.0)
+
+Under Module, add Pomodoro or Atempause, or import
+`examples/community/kurztraining.json`. Save with the device PIN. One optional
+Community entry fits alongside the built-in modules. Expand it to remove it,
+then save again. The module travels with JSON backups. Export your settings
+before downgrading, since older firmware rejects the extra module.
+
+The interval-v1 engine interprets data only. Files are UTF-8 JSON up to
+4096 bytes. Use exactly the keys in the example. Title (1–18 characters)
+and phase labels (1–10) use printable ASCII with no leading space.
+Supply 1–8 phases, each with integer seconds from 1 through 3599.
+The encoder button starts or pauses playback. The sequence repeats, even
+when another module is visible. Saving settings or rebooting resets playback.
+The browser preview runs independently from the device.

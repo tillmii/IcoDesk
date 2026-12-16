@@ -1,0 +1,9 @@
+{
+  "engine": "interval-v1",
+  "title": "Kurztraining",
+  "phases": [
+    {"label": "Bereit", "seconds": 3},
+    {"label": "Bewegen", "seconds": 10},
+    {"label": "Pause", "seconds": 5}
+  ]
+}
