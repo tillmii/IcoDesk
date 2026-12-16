@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "modules": [
+    {
+      "id": "net-eyes",
+      "revision": 1,
+      "title": "Augenpause",
+      "category": "Gesundheit",
+      "color": "#81d6ff",
+      "description": "Alle 20 Minuten für 20 Sekunden in die Ferne schauen.",
+      "config": {
+        "engine": "interval-v1",
+        "title": "Augenpause",
+        "phases": [
+          {
+            "label": "Arbeiten",
+            "seconds": 1200
+          },
+          {
+            "label": "Ferne",
+            "seconds": 20
+          }
+        ]
+      }
+    },
+    {
+      "id": "net-box",
+      "revision": 1,
+      "title": "Box Breathing",
+      "category": "Gesundheit",
+      "color": "#66e4bc",
+      "description": "Vier gleich lange Atemphasen mit jeweils vier Sekunden.",
+      "config": {
+        "engine": "interval-v1",
+        "title": "Box Breathing",
+        "phases": [
+          {
+            "label": "Einatmen",
+            "seconds": 4
+          },
+          {
+            "label": "Halten",
+            "seconds": 4
+          },
+          {
+            "label": "Ausatmen",
+            "seconds": 4
+          },
+          {
+            "label": "Halten",
+            "seconds": 4
+          }
+        ]
+      }
+    },
+    {
+      "id": "net-flow",
+      "revision": 1,
+      "title": "Deep Work",
+      "category": "Fokus",
+      "color": "#c5a4ff",
+      "description": "50 Minuten ungestört arbeiten und zehn Minuten abschalten.",
+      "config": {
+        "engine": "interval-v1",
+        "title": "Deep Work",
+        "phases": [
+          {
+            "label": "Fokus",
+            "seconds": 3000
+          },
+          {
+            "label": "Pause",
+            "seconds": 600
+          }
+        ]
+      }
+    },
+    {
+      "id": "net-tea",
+      "revision": 1,
+      "title": "Teetimer",
+      "category": "Zeit",
+      "color": "#f4bd70",
+      "description": "Drei Minuten ziehen lassen, dann den Beutel herausnehmen.",
+      "config": {
+        "engine": "interval-v1",
+        "title": "Tee",
+        "phases": [
+          {
+            "label": "Ziehen",
+            "seconds": 180
+          },
+          {
+            "label": "Fertig",
+            "seconds": 30
+          }
+        ]
+      }
+    }
+  ]
+}
