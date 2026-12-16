@@ -1,4 +1,5 @@
 <script setup>
+import {expandLayouts} from './layout.js'
 import {ref,onMounted,onUnmounted,computed} from 'vue'
 import FirmwareUpdate from './FirmwareUpdate.vue'
 const updating=ref(false)
@@ -55,9 +56,9 @@ async function backup(){
   try{
     const res=await fetch('/api/config',{cache:'no-store',signal:AbortSignal.timeout(10000)})
     if(!res.ok)throw Error()
-    const cfg=await res.json()
+    const cfg=await expandLayouts(await res.json())
     if(!cfg.version||!cfg.modules?.length)throw Error()
-    const url=URL.createObjectURL(new Blob([JSON.stringify(cfg,null,2)],{type:'application/json'}))
+    const url=URL.createObjectURL(new Blob([JSON.stringify(cfg)],{type:'application/json'}))
     const a=document.createElement('a')
     a.href=url
     a.download='icodesk-'+cfg.hostname+'-'+new Date().toISOString().slice(0,10)+'.json'

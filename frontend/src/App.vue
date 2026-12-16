@@ -1,4 +1,5 @@
 <script setup>
+import {compactLayouts,runEvent} from './layout.js'
 import {computed,ref,watch,onMounted,onUnmounted} from 'vue'
 import ModuleFields from './ModuleFields.vue'
 import {trialEntry,trialSession} from './trial.js'
@@ -69,7 +70,7 @@ const defs=computed(()=>{
   const result={...native}
   for(const m of model.value.modules.filter(dynamic)){
     const pkg=definition(m)
-    result[m.name]={...pkg,title:m.config.title||pkg.title,version:m.revision||1,fields:[]}
+    result[m.name]={...pkg,title:m.config.title||pkg.title,version:m.config.definition?.version||m.revision||1,fields:[]}
   }
   return result
 })
@@ -202,7 +203,8 @@ function tap(){
   else if(dynamic(item.value)){
     const state=states.value[item.value.name],engine=item.value.config.engine
     if(!state)return
-    if(engine==='reminder-v1')state.started=Date.now()
+    if(engine==='layout-v1')runEvent(item.value.config,state,'onClick')
+    else if(engine==='reminder-v1')state.started=Date.now()
     else if(engine==='interval-v1'||engine==='stopwatch-v1'){
       if(state.started){state.elapsed+=Date.now()-state.started;state.started=0}
       else state.started=Date.now()
@@ -296,9 +298,10 @@ async function submitPin(){
   }
   const config=backup.value?deviceModel(backup.value,savedModel.value):model.value
   try{
+    const wire=await compactLayouts(config,authHeaders())
     const response=await fetch('/api/config',{
       method:'PUT',headers:{'Content-Type':'application/json',...authHeaders()},
-      body:JSON.stringify(config),signal:AbortSignal.timeout(20000)
+      body:JSON.stringify(wire),signal:AbortSignal.timeout(20000)
     })
     if(!response.ok){
       error.value=({400:'Prüfe Gerätename, Hostname und Moduloptionen.',403:'Falsche PIN. Bitte nach 3 Sekunden erneut versuchen.',429:'Bitte warte 3 Sekunden.',413:'Konfiguration zu groß.',500:'Speichern fehlgeschlagen. Prüfe den Gerätespeicher.'})[response.status]||'Speichern fehlgeschlagen.'
@@ -313,7 +316,7 @@ async function submitPin(){
     saved.value=JSON.stringify(model.value)
     if(result.restart)restartHost.value=config.hostname
     else{dialog.value.close();notify(backup.value?'Konfiguration wiederhergestellt.':'Auf dem IcoDesk gespeichert.')}
-  }catch{error.value='Keine Bestätigung erhalten. Prüfe die Verbindung und lade die Seite neu.'}
+  }catch(e){error.value=e.message?.startsWith('Layout')?e.message:'Keine Bestätigung erhalten. Prüfe die Verbindung und lade die Seite neu.'}
   finally{pin.value='';busy.value=false}
 }
 function revert(){
@@ -420,7 +423,7 @@ watch(tab,()=>expanded.value='',{flush:'sync'})
       <div v-if="expanded===m.name" class="options">
         <p>{{defs[m.name].description}} · v{{defs[m.name].version}}</p>
         <template v-if="dynamic(m)">
-          <p>{{hint(m.config)}} Titel und Phasen in ASCII ohne führendes Leerzeichen.</p>
+          <p>{{hint(m.config)}} Texte in druckbarem ASCII.</p>
           <ModuleFields :m="m"/>
         </template>
         <template v-for="f in defs[m.name].fields" :key="f.key">

@@ -1,0 +1,80 @@
+{
+  "id": "system-monitor",
+  "engine": "layout-v1",
+  "version": 1,
+  "title": "Systemmonitor",
+  "author": "IcoDesk",
+  "layout": [
+    {
+      "type": "text",
+      "x": 64,
+      "y": 12,
+      "align": "center",
+      "value": "SYSTEM",
+      "size": 1,
+      "color": "accent"
+    },
+    {
+      "type": "line",
+      "x": 10,
+      "y": 30,
+      "x2": 117,
+      "y2": 30,
+      "color": "accent"
+    },
+    {
+      "type": "text",
+      "x": 64,
+      "y": 42,
+      "align": "center",
+      "value": "RAM frei (Bytes)",
+      "size": 1,
+      "color": "accent"
+    },
+    {
+      "type": "number",
+      "x": 64,
+      "y": 57,
+      "align": "center",
+      "value": "{{system.freeHeap}}",
+      "size": 2,
+      "color": "foreground"
+    },
+    {
+      "type": "text",
+      "x": 64,
+      "y": 85,
+      "align": "center",
+      "value": "WLAN (dBm)",
+      "size": 1,
+      "color": "accent"
+    },
+    {
+      "type": "number",
+      "x": 64,
+      "y": 98,
+      "align": "center",
+      "value": "{{wifi.rssi}}",
+      "size": 2,
+      "color": "foreground"
+    },
+    {
+      "type": "text",
+      "x": 64,
+      "y": 122,
+      "align": "center",
+      "value": "Laufzeit (s)",
+      "size": 1,
+      "color": "accent"
+    },
+    {
+      "type": "number",
+      "x": 64,
+      "y": 135,
+      "align": "center",
+      "value": "{{system.uptime}}",
+      "size": 2,
+      "color": "foreground"
+    }
+  ]
+}

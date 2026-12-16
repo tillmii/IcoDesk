@@ -1,5 +1,6 @@
 #pragma once
 #include "ModuleDefinition.h"
+#include "LayoutSchema.h"
 namespace Community {
 inline bool label(JsonVariantConst v, size_t limit)
 {
@@ -44,7 +45,7 @@ inline int targetDay(const char* date)
   return day < dayNumber(y + (m==12), m%12+1, 1) ? day : 0;
 }
 
-inline bool validEntry(JsonObjectConst entry)
+inline bool validEntry(JsonObjectConst entry, bool trial=false)
 {
   auto cfg = entry["config"].as<JsonObjectConst>();
   if (!entry["enabled"].is<bool>()) return false;
@@ -63,6 +64,12 @@ inline bool validEntry(JsonObjectConst entry)
   }
   if (entry.size() != 4) return false;
   auto engine = cfg["engine"];
+  if (pkg == "layout") {
+    auto values=cfg["values"].as<JsonObjectConst>();
+    if (cfg.size()!=4 || engine!="layout-v1" || values.isNull() || values.size()>12) return false;
+    return trial ? Layout::valid(cfg["definition"].as<JsonObjectConst>(),values)
+                 : Layout::hash(cfg["key"].as<const char*>());
+  }
   if (pkg == "stopwatch") return cfg.size() == 2 && engine == "stopwatch-v1";
   if (cfg.size() != 3) return false;
   if (pkg == "countdown") return engine == "countdown-v1" &&

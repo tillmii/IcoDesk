@@ -1,4 +1,6 @@
 <script setup>
+import {layouts} from './layouts.js'
+import {layoutPackage} from './layout.js'
 import {cacheKey,parseCatalog,fetchCatalog,canUpdate,updateInstance} from './online.js'
 import {ref,computed,onMounted} from 'vue'
 import {validInterval,time} from './interval.js'
@@ -11,16 +13,22 @@ async function load(){
   picker.value.value=''
   if(!file)return
   try{
-    if(file.size>4096)throw Error()
+    if(file.size>32768)throw Error()
     const cfg=JSON.parse(await file.text())
-    if(!validInterval(cfg))throw Error()
+    if(cfg?.engine==='layout-v1'){
+      selected.value=layoutPackage(cfg)
+      error.value=''
+      detail.value.showModal()
+      return
+    }
+    if(file.size>4096||!validInterval(cfg))throw Error()
     add({id:'custom',config:cfg})
-  }catch{error.value='Ungültiges Modul. Wähle eine interval-v1-JSON-Datei bis 4 KiB.'}
+  }catch{error.value='Ungültiges Modul. Wähle interval-v1 bis 4 KiB oder layout-v1 bis 8 KiB.'}
 }
 const props=defineProps(['model','live','dirty'])
 const query=ref(''),category=ref('Alle'),detail=ref(),selected=ref(),free=ref(null)
 const installed=computed(()=>props.model.modules.filter(dynamic))
-const count=p=>installed.value.filter(m=>definition(m).id===p.id).length
+const count=p=>installed.value.filter(m=>definition(m).id===p.id&&(p.id!=='layout'||m.config.definition.id===p.config.definition.id)).length
 const full=computed(()=>installed.value.length>=limit)
 const online=ref([]),loading=ref(false),status=ref('')
 try{online.value=parseCatalog(localStorage.getItem(cacheKey)||'')}catch{}
@@ -39,14 +47,14 @@ async function refresh(){
 }
 onMounted(refresh)
 const updates=p=>installed.value.filter(m=>canUpdate(m,p))
-const categories=['Alle','GitHub',...new Set(packages.map(p=>p.category)),'Installiert','Updates']
+const categories=['Alle','Layout','GitHub',...new Set([...packages,...layouts].map(p=>p.category)),'Installiert','Updates']
 function apply(m,p){
   updateInstance(m,p)
   detail.value.close()
 }
 
-const results=computed(()=>[...packages,...online.value].filter(p=>
-  (category.value==='Alle'||(category.value==='GitHub'&&p.revision)||(category.value==='Updates'&&updates(p).length)||category.value===p.category||(category.value==='Installiert'&&count(p)))&&
+const results=computed(()=>[...layouts,...packages,...online.value].filter(p=>
+  (category.value==='Alle'||(category.value==='Layout'&&p.id==='layout')||(category.value==='GitHub'&&p.revision)||(category.value==='Updates'&&updates(p).length)||category.value===p.category||(category.value==='Installiert'&&count(p)))&&
   [p.title,p.description,p.config.title].join(' ').toLowerCase().includes(query.value.trim().toLowerCase())))
 const size=obj=>new TextEncoder().encode(JSON.stringify(obj)).length
 onMounted(async()=>{
@@ -81,18 +89,18 @@ function add(pkg){
     <input type="search" aria-label="Module suchen" placeholder="Module suchen …" v-model="query" @keydown.enter.prevent>
     <button type="button" v-for="c in categories" :key="c" :aria-pressed="category===c" @click="category=c">{{c}}</button>
     <input ref="picker" hidden type="file" accept=".json,application/json" @change="load">
-    <button class="link" type="button" :disabled="full" @click="picker.click()">+ JSON importieren</button>
+    <button class="link" type="button" @click="picker.click()">+ JSON importieren</button>
   </div>
   <p role="alert" v-if="error">{{error}}</p>
   <p v-if="!results.length">Keine passenden Katalogmodule. Eigene Timer findest du unter „Module“.</p>
   <div class="shelf">
-    <article v-for="p in results" :key="p.id" :style="{'--tint':p.color}">
+    <article v-for="p in results" :key="p.config.definition?.id||p.id" :style="{'--tint':p.color}">
       <button type="button" class="sample" :aria-label="'Details zu '+p.title" @click="selected=p; detail.showModal()">
         <span class="display"><ModuleFace :config="p.config" :timezone="model.timezone"/></span>
         <span v-if="count(p)" class="badge">{{count(p)}} × installiert</span>
       </button>
       <div class="info">
-        <small>{{p.category}}<template v-if="p.revision"> · GitHub · v{{p.revision}}</template></small><h3>{{p.title}}</h3>
+        <small>{{p.category}}<template v-if="p.id==='layout'"> · Layout</template><template v-if="p.revision"> · GitHub · v{{p.revision}}</template></small><h3>{{p.title}}</h3>
         <p>{{p.description}}</p>
         <div class="actions">
           <button type="button" @click="selected=p; detail.showModal()">{{updates(p).length?'Update verfügbar':'Details'}}</button>
@@ -104,7 +112,7 @@ function add(pkg){
   </div>
   <dialog ref="detail" aria-labelledby="market-title">
     <template v-if="selected">
-      <small>{{selected.revision?'GitHub':'IcoDesk'}} · {{selected.category}} · v{{selected.revision||1}}</small>
+      <small>{{selected.revision?'GitHub':'IcoDesk'}} · {{selected.category}} · v{{selected.config.definition?.version||selected.revision||1}}</small>
       <h2 id="market-title">{{selected.title}}</h2>
       <p>{{selected.description}}</p><p>{{hint(selected.config)}}</p>
       <p v-if="selected.config.phases">{{selected.config.phases.map(p=>p.label+' '+time(p.seconds)).join(' · ')}}</p>

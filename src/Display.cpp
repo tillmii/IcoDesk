@@ -103,6 +103,20 @@ void Display::switchTo(int direction)
       for (int x = 0; x < widthPx; ++x) outgoing->set(x, y, row[x]);
     }
   }
+  // Layouts may introduce their own colors. Retain only colors actually
+  // used by the outgoing frame before allocating the next screen's palette.
+  if (direction && palette.count > 8) {
+    Slide::Palette compact;
+    uint8_t remap[16];
+    memset(remap,0xff,sizeof(remap));
+    for (auto& row:outgoing->pixels) for (auto& pair:row) {
+      auto a=pair&15, b=pair>>4;
+      if (remap[a]==255) remap[a]=compact.index(palette.colors[a]);
+      if (remap[b]==255) remap[b]=compact.index(palette.colors[b]);
+      pair=remap[a] | (remap[b]<<4);
+    }
+    palette=compact;
+  }
   slide = direction;
   lastDirection = direction;
   offset = 0;

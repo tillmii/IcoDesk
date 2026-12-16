@@ -20,6 +20,7 @@ struct Snapshot {
   bool failed;
 };
 QueueHandle_t mailbox;
+uint32_t activeWeather = 0;
 struct Request {
   uint32_t generation;
   char url[256];
@@ -196,6 +197,7 @@ public:
     if (!strcmp(request.url, next.url)) return;
     next.generation = request.generation + 1;
     request = next;
+    activeWeather = next.generation;
     cached = {};
     xQueueOverwrite(requests, &request);
   }
@@ -203,6 +205,7 @@ public:
   void deactivate() override
   {
     request.url[0] = 0;
+    activeWeather = 0;
     cached = {};
     if (requests) xQueueOverwrite(requests, &request);
   }
@@ -215,8 +218,9 @@ public:
     if (!redraw && now - checked < 1000) return;
     checked = now;
     Snapshot incoming;
-    if (mailbox && xQueueReceive(mailbox, &incoming, 0) == pdTRUE &&
-        incoming.generation == request.generation)
+    if (mailbox && xQueuePeek(mailbox, &incoming, 0) == pdTRUE &&
+        incoming.generation == request.generation && (cached.generation != incoming.generation ||
+        cached.received != incoming.received || cached.failed != incoming.failed))
     {
       cached = incoming;
       redraw = true;
@@ -254,6 +258,15 @@ public:
     line(status, 146, 1, 2);
   }
 };
+}
+
+bool WeatherData::latest(Reading& out)
+{
+  Snapshot value;
+  if (!activeWeather || !mailbox || xQueuePeek(mailbox,&value,0)!=pdTRUE ||
+      value.generation!=activeWeather || !value.available) return false;
+  out=value.data;
+  return true;
 }
 
 IcoMod* ModuleSettings::Weather::create(JsonObjectConst params)

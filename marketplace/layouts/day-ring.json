@@ -1,0 +1,62 @@
+{
+  "id": "day-ring",
+  "engine": "layout-v1",
+  "version": 1,
+  "title": "Tagesfortschritt",
+  "author": "IcoDesk",
+  "settings": [
+    {
+      "key": "tint",
+      "type": "color",
+      "label": "Ringfarbe",
+      "default": "#63edc1"
+    }
+  ],
+  "layout": [
+    {
+      "type": "text",
+      "x": 64,
+      "y": 12,
+      "align": "center",
+      "value": "HEUTE",
+      "size": 1,
+      "color": "accent"
+    },
+    {
+      "type": "ring",
+      "x": 64,
+      "y": 78,
+      "radius": 43,
+      "value": "{{date.dayProgress}}",
+      "max": 100,
+      "color": "{{settings.tint}}"
+    },
+    {
+      "type": "number",
+      "x": 64,
+      "y": 61,
+      "align": "center",
+      "value": "{{date.dayProgress}}",
+      "size": 3,
+      "color": "foreground"
+    },
+    {
+      "type": "text",
+      "x": 64,
+      "y": 92,
+      "align": "center",
+      "value": "Prozent",
+      "size": 1,
+      "color": "accent"
+    },
+    {
+      "type": "text",
+      "x": 64,
+      "y": 136,
+      "align": "center",
+      "value": "{{time.clock}}",
+      "size": 1,
+      "color": "foreground"
+    }
+  ]
+}

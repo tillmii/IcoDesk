@@ -1,6 +1,7 @@
 import focus from './community/pomodoro.json' with {type:'json'}
 import breathe from './community/atempause.json' with {type:'json'}
 import {onlineId,revision} from './online.js'
+import {validLayout} from './layout.js'
 import {validInterval} from './interval.js'
 
 export const limit=8
@@ -17,6 +18,7 @@ export const packages=[
 ].map(([id,title,category,color,description,config])=>({id,title,category,color,description,config}))
 const custom={id:'custom',title:'Intervalltimer',description:'Eigene Intervallfolge',config:{engine:'interval-v1'}}
 export function definition(m){
+  if(m.moduleId==='layout')return {id:'layout',title:m.config.definition?.title||'Layout',description:'Display-Layout',config:{engine:'layout-v1'}}
   if(onlineId(m.moduleId))return {...custom,id:m.moduleId,title:'GitHub · '+m.moduleId.slice(4)}
   if(m.name==='Community')return packages.slice(0,2).find(p=>p.title===m.config?.title)||custom
   return packages.find(p=>p.id===m.moduleId)||(m.moduleId==='custom'?custom:null)
@@ -28,6 +30,7 @@ export function validInstance(m){
   if(m.name==='Community')return Object.keys(m).length===3&&validInterval(c)
   if(onlineId(m.moduleId)&&!revision(m.revision))return false
   if(!/^m-[a-z0-9-]{1,22}$/.test(m.name)||Object.keys(m).length!==(onlineId(m.moduleId)?5:4)||!c.engine||definition(m)?.config.engine!==c.engine)return false
+  if(m.moduleId==='layout')return Object.keys(c).length===4&&!!c.values&&validLayout(c.definition,c.values)
   if(Object.keys(c).length!==(c.engine==='stopwatch-v1'?2:3))return false
   switch(c.engine){
     case 'interval-v1':return validInterval(c)
@@ -53,6 +56,7 @@ export function createInstance(pkg,modules){
 }
 export function hint(c){
   switch(c.engine){
+    case 'layout-v1':return c.definition.actions?.onClick?'Tippen führt die Klickaktion aus. Zähler laufen im RAM.':'Layout mit dynamischen Werten.'
     case 'interval-v1':return 'Tippen startet oder pausiert die wiederholte Folge.'
     case 'stopwatch-v1':return 'Tippen startet oder pausiert. Deaktivieren und speichern setzt zurück.'
     case 'reminder-v1':return 'Tippen bestätigt das Trinken und startet die Zeit neu.'

@@ -168,6 +168,13 @@ after validation. It cannot change the partition layout. There is no
 application-level rollback if a valid image fails to start. Recover via USB
 using a known working firmware build without erasing flash or uploading LittleFS.
 
+### Declarative layouts (0.7.0)
+
+Choose **Layout** in the Marketplace for six ready-to-use examples. Start
+a live trial, change settings, or import your own JSON template. See the
+[layout-v1 reference and examples](marketplace/layouts/README.md) for
+supported elements, variables, click actions and storage limits.
+
 ### Live trials (0.6.0)
 
 Choose **Ausprobieren** on a local or GitHub card. Unlock the device if

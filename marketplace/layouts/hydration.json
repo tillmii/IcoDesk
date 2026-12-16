@@ -1,0 +1,100 @@
+{
+  "id": "hydration",
+  "engine": "layout-v1",
+  "version": 1,
+  "title": "Trinktracker",
+  "author": "IcoDesk",
+  "settings": [
+    {
+      "key": "goal",
+      "label": "Tagesziel (ml)",
+      "type": "number",
+      "default": 2000,
+      "min": 500,
+      "max": 5000
+    },
+    {
+      "key": "amount",
+      "label": "Glas (ml)",
+      "type": "number",
+      "default": 250,
+      "min": 50,
+      "max": 1000
+    }
+  ],
+  "state": {
+    "consumed": 0
+  },
+  "actions": {
+    "onClick": [
+      {
+        "type": "increment",
+        "target": "consumed",
+        "value": "{{settings.amount}}"
+      }
+    ],
+    "onNewDay": [
+      {
+        "type": "reset",
+        "target": "consumed"
+      }
+    ]
+  },
+  "layout": [
+    {
+      "type": "text",
+      "x": 64,
+      "y": 12,
+      "align": "center",
+      "value": "TRINKTRACKER",
+      "size": 1,
+      "color": "accent"
+    },
+    {
+      "type": "number",
+      "x": 64,
+      "y": 43,
+      "align": "center",
+      "value": "{{state.consumed}}",
+      "size": 2,
+      "color": "foreground"
+    },
+    {
+      "type": "text",
+      "x": 64,
+      "y": 67,
+      "align": "center",
+      "value": "ml von",
+      "size": 1,
+      "color": "foreground"
+    },
+    {
+      "type": "number",
+      "x": 64,
+      "y": 80,
+      "align": "center",
+      "value": "{{settings.goal}}",
+      "size": 2,
+      "color": "foreground"
+    },
+    {
+      "type": "progress",
+      "x": 14,
+      "y": 102,
+      "width": 100,
+      "height": 7,
+      "color": "accent",
+      "value": "{{state.consumed}}",
+      "max": "{{settings.goal}}"
+    },
+    {
+      "type": "text",
+      "x": 64,
+      "y": 132,
+      "align": "center",
+      "value": "Klick: +1 Glas",
+      "size": 1,
+      "color": "accent"
+    }
+  ]
+}

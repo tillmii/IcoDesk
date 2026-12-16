@@ -39,7 +39,7 @@ function finish(e){
   <span class="shell" v-html="image"></span>
   <slot>
   <span class="lcd" :style="{background:screen.background,color:screen.foreground}">
-    <ModuleFace v-if="options.engine" :config="options" :timezone="model.timezone" :state="state"/>
+    <ModuleFace :colors="screen" v-if="options.engine" :config="options" :timezone="model.timezone" :state="state"/>
     <template v-else-if="item.name==='Weather'">
       <strong>{{options.location.name}}</strong>
       <svg viewBox="0 0 80 56" class="sky" fill="none" aria-hidden="true">

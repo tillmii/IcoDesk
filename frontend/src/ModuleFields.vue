@@ -3,6 +3,15 @@ defineProps(['m'])
 </script>
 <template>
   <label>Titel<input v-model="m.config.title" required maxlength="18"></label>
+  <label v-for="f in m.config.definition?.settings" :key="f.key">{{f.label}}
+    <select v-if="f.type==='select'" v-model="m.config.values[f.key]">
+      <option v-for="v in f.options" :key="v">{{v}}</option>
+    </select>
+    <input v-else-if="f.type==='number'" type="number" v-model.number="m.config.values[f.key]" :min="f.min" :max="f.max" required>
+    <input v-else-if="f.type==='checkbox'" type="checkbox" v-model="m.config.values[f.key]">
+    <input v-else-if="f.type==='date'" type="date" min="2000-01-01" max="2099-12-31" required v-model="m.config.values[f.key]">
+    <input v-else :type="f.type" maxlength="40" v-model="m.config.values[f.key]">
+  </label>
   <label v-if="m.config.engine==='world-v1'">UTC-Versatz (min)<input type="number" v-model.number="m.config.offset" required min="-720" max="840"></label>
   <label v-if="m.config.engine==='countdown-v1'">Zieldatum<input type="date" v-model="m.config.date" required min="2000-01-01" max="2099-12-31"></label>
   <label v-if="m.config.engine==='reminder-v1'">Intervall (min)<input type="number" v-model.number="m.config.minutes" required min="1" max="1440"></label>

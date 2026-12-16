@@ -1,3 +1,4 @@
+import {expandLayouts} from './layout.js'
 import {createApp} from 'vue'
 import {dynamic,limit,validInstance} from './marketplace.js'
 import App from './App.vue'
@@ -16,7 +17,7 @@ async function boot(){
         if(!res.ok)throw Error()
         return res.json()
       }
-      const config=await get('/api/config')
+      const config=await expandLayouts(await get('/api/config'))
       const catalog=await get('/api/modules')
       if(!config.modules.some(m=>m.enabled)||config.modules.filter(dynamic).length>limit||config.modules.some(m=>dynamic(m)?!validInstance(m):!catalog.some(d=>d.id===m.name)))throw Error()
       device={config,catalog}

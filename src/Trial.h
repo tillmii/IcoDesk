@@ -2,13 +2,14 @@
 #include "Community.h"
 
 namespace Trial {
-constexpr size_t capacity = 2048;
+constexpr size_t capacity = Layout::pool + 2048;
 enum class Action { Start, Change, Renew, Stop };
 
 struct Request {
   Action action;
   const char* owner;
   JsonObjectConst entry;
+  DynamicJsonDocument* document;
   int status;
 };
 
@@ -26,7 +27,7 @@ inline bool parse(JsonObjectConst body, Request& request)
   if (request.action == Action::Renew || request.action == Action::Stop) return body.size() == 2;
   request.entry = body["entry"].as<JsonObjectConst>();
   return body.size() == 3 && request.entry["name"] == "m-trial" &&
-         request.entry["enabled"] == true && Community::validEntry(request.entry);
+         request.entry["enabled"] == true && Community::validEntry(request.entry,true);
 }
 
 struct Lease {

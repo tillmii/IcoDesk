@@ -10,6 +10,8 @@ struct Reading {
   char tomorrow[11];
 };
 
+bool latest(Reading& out);
+
 inline bool temperature(JsonVariantConst v)
 {
   const float value = v.as<float>();

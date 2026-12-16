@@ -1,5 +1,6 @@
 #pragma once
 #include "Community.h"
+#include "LayoutScreen.h"
 #include "Display.h"
 #include "TimeService.h"
 #include <esp_timer.h>
@@ -9,6 +10,8 @@ class MarketplaceScreen : public IcoMod {
   JsonObjectConst cfg;
   char package[16] = {};
   Timer timer;
+  Layout::Screen layout;
+  char layoutKey[33]={};
   uint32_t duration = 0;
   int shown = -1;
   static uint64_t nowMs() { return esp_timer_get_time()/1000; }
@@ -23,6 +26,9 @@ public:
   void configure(JsonObjectConst entry)
   {
     cfg = entry["config"].as<JsonObjectConst>();
+    const char* key=cfg["key"] | "";
+    if (!id[0] || strcmp(layoutKey,key) || strcmp(entry["moduleId"] | "", package)) layout.reset();
+    strlcpy(layoutKey,key,sizeof(layoutKey));
     uint32_t next = 0;
     for (JsonObjectConst p : cfg["phases"].as<JsonArrayConst>())
       next += p["seconds"].as<uint32_t>();
@@ -34,9 +40,14 @@ public:
     strlcpy(id, entry["name"].as<const char*>(), sizeof(id));
     strlcpy(package, entry["moduleId"] | "", sizeof(package));
   }
-  void initialize() override { shown = -1; refresh(); }
+  void initialize() override {
+    if (cfg["engine"]=="layout-v1") return layout.enter(cfg);
+    shown = -1;
+    refresh();
+  }
   void onClick() override
   {
+    if (cfg["engine"]=="layout-v1") return layout.click();
     if (cfg["engine"] == "reminder-v1") timer.reset(nowMs(), true);
     else if (cfg["engine"] == "interval-v1" || cfg["engine"] == "stopwatch-v1") {
       timer.toggle(nowMs());
@@ -46,6 +57,7 @@ public:
   void refresh() override
   {
     auto engine = cfg["engine"];
+    if (engine=="layout-v1") return layout.refresh();
     char value[24];
     if (engine == "world-v1" || engine == "countdown-v1") {
       time_t now = time(nullptr);

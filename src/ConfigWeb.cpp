@@ -1,6 +1,7 @@
 #include "ConfigWeb.h"
 #include "PinPrompt.h"
 #include "Trial.h"
+#include "LayoutStore.h"
 #include "LiveSocket.h"
 #include "Display.h"
 #include "ModuleManager.h"
@@ -44,7 +45,7 @@ void systemStatus()
   static const uint32_t imageSize = ESP.getSketchSize();
   const auto* app = esp_ota_get_running_partition();
   StaticJsonDocument<768> stats;
-  stats["version"] = "0.6.0";
+  stats["version"] = "0.7.0";
   stats["target"] = firmwareTarget;
   stats["address"] = app ? app->address : 0;
   stats["build"] = __DATE__ " " __TIME__;
@@ -246,7 +247,9 @@ void save()
     doc["ring"] = current["ring"].as<String>();
   }
   if (doc.overflowed() || !ConfigSchema::valid(doc.as<JsonObjectConst>())) return reply(400, "{}");
+  if (!Layout::referencesValid(doc.as<JsonObjectConst>())) return reply(400, "{}");
   if (!ConfigManager::save(doc.as<JsonObjectConst>())) return reply(500, "{}");
+  Layout::collect(doc.as<JsonObjectConst>(),current);
   const bool reboot = ConfigManager::current()["hostname"] != doc["hostname"];
   if (!reboot) ConfigManager::applyFromWeb(doc);
   reply(200, reboot ? "{\"restart\":true}" : "{\"restart\":false}");
@@ -285,11 +288,33 @@ void begin()
     if (int status = authError()) return reply(status, "{}");
     const String& body = server.arg("plain");
     if (body.length() > Trial::capacity) return reply(413, "{}");
-    DynamicJsonDocument doc(Trial::capacity);
+    DynamicJsonDocument doc(body.length()<512 ? 2048 : Trial::capacity);
     Trial::Request request{};
     if (deserializeJson(doc, body) || !Trial::parse(doc.as<JsonObjectConst>(), request))
       return reply(400, "{}");
+    request.document=&doc;
     reply(ModuleManager::submitTrial(request), "{}");
+  });
+  server.on("/api/layout", HTTP_POST, [] {
+    if (int status=authError()) return reply(status,"{}");
+    const String& body=server.arg("plain");
+    if (body.length()>Layout::bytes) return reply(413,"{}");
+    DynamicJsonDocument doc(Layout::pool);
+    if (deserializeJson(doc,body) || !Layout::valid(doc.as<JsonObjectConst>())) return reply(400,"{}");
+    String id=Layout::digest(body);
+    if (const char* reason=Layout::store(body,id))
+      return reply(507,String("{\"stage\":\"")+reason+"\"}");
+    reply(200,String("{\"key\":\"")+id+"\"}");
+  });
+  server.on("/api/layout", HTTP_GET, [] {
+    String id=server.arg("key");
+    if (!Layout::hash(id.c_str()) || !Layout::referenced(ConfigManager::current(),id.c_str()))
+      return reply(404,"{}");
+    File file=LittleFS.open(Layout::path(id.c_str()),"r");
+    if (!file || file.size()>Layout::bytes) return reply(404,"{}");
+    String raw=Layout::readFile(file);
+    if (Layout::digest(raw)!=id) return reply(500,"{}");
+    reply(200,raw);
   });
   server.on("/api/modules", HTTP_GET, [] {
     DynamicJsonDocument catalog(4096);

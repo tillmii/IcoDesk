@@ -1,7 +1,8 @@
 <script setup>
+import LayoutFace from './LayoutFace.vue'
 import {computed,ref,onMounted,onUnmounted} from 'vue'
 import {time} from './interval.js'
-const props=defineProps(['config','timezone','state'])
+const props=defineProps(['config','timezone','state','colors'])
 const now=ref(Date.now())
 let timer
 onMounted(()=>timer=setInterval(()=>now.value=Date.now(),500))
@@ -34,6 +35,9 @@ const face=computed(()=>{
 })
 </script>
 <template>
+  <LayoutFace v-if="config.engine==='layout-v1'" :config="config" :colors="colors" :timezone="timezone" :now="now" :state="state"/>
+  <template v-else>
   <small>{{config.title}}</small><em>{{face[0]}}</em>
   <b :class="{range:face[1].length>5}">{{face[1]}}</b><strong>{{face[2]}}</strong>
+  </template>
 </template>

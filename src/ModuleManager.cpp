@@ -50,7 +50,7 @@ unsigned int savedColors[4];
 // Only the display loop owns the temporary slot and its JSON backing storage.
 std::atomic<Trial::Request*> pendingTrial{nullptr};
 Trial::Lease lease;
-StaticJsonDocument<Trial::capacity> trialDoc;
+DynamicJsonDocument trialDoc(0);
 Community::MarketplaceScreen trialScreen;
 uint8_t returnIndex = 0;
 
@@ -59,7 +59,7 @@ void finishTrial(bool render = true)
   if (!lease.active()) return;
   lease.clear();
   modules[--count] = nullptr;
-  trialDoc.clear();
+  trialDoc = DynamicJsonDocument(0);
   trialScreen.id[0] = 0;
   pendingInput.store(0);
   if (render) selectModule(returnIndex);
@@ -76,16 +76,14 @@ int processTrial(const Trial::Request& request)
   }
   if (pinVisible || pinRequested.load() || !count) return 409;
   if (request.action != Action::Renew) {
-    if (!trialDoc.set(request.entry)) {
-      finishTrial();
-      return 413;
-    }
+    // Transfer the parsed buffer from the HTTP task without a second layout allocation.
+    trialDoc = std::move(*request.document);
     if (request.action == Action::Start) {
       returnIndex = current;
       modules[count++] = &trialScreen;
       strcpy(lease.owner,request.owner);
     }
-    trialScreen.configure(trialDoc.as<JsonObjectConst>());
+    trialScreen.configure(trialDoc["entry"].as<JsonObjectConst>());
     selectModule(count-1);
   }
   lease.renewed = millis();

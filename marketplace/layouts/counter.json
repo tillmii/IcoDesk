@@ -1,0 +1,66 @@
+{
+  "id": "counter",
+  "engine": "layout-v1",
+  "version": 1,
+  "title": "Klickzaehler",
+  "author": "IcoDesk",
+  "settings": [
+    {
+      "key": "step",
+      "label": "Schrittweite",
+      "type": "number",
+      "default": 1,
+      "min": 1,
+      "max": 100
+    }
+  ],
+  "state": {
+    "count": 0
+  },
+  "actions": {
+    "onClick": [
+      {
+        "type": "increment",
+        "target": "count",
+        "value": "{{settings.step}}"
+      }
+    ]
+  },
+  "layout": [
+    {
+      "type": "text",
+      "x": 64,
+      "y": 12,
+      "align": "center",
+      "value": "KLICKZAEHLER",
+      "size": 1,
+      "color": "accent"
+    },
+    {
+      "type": "rect",
+      "x": 5,
+      "y": 43,
+      "width": 118,
+      "height": 60,
+      "color": "accent"
+    },
+    {
+      "type": "number",
+      "x": 64,
+      "y": 62,
+      "align": "center",
+      "value": "{{state.count}}",
+      "size": 3,
+      "color": "foreground"
+    },
+    {
+      "type": "text",
+      "x": 64,
+      "y": 128,
+      "align": "center",
+      "value": "Klick zum Zaehlen",
+      "size": 1,
+      "color": "accent"
+    }
+  ]
+}

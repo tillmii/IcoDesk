@@ -16,7 +16,7 @@ function validField(f,v){
 }
 
 export async function readBackup(file,catalog,defaults){
-  if(file.size>32768)throw Error('Die Datei ist größer als 32 KiB.')
+  if(file.size>98304)throw Error('Die Datei ist größer als 96 KiB.')
   let data
   try{data=JSON.parse(await file.text())}
   catch{throw Error('Die Datei enthält kein lesbares JSON.')}

@@ -4,6 +4,7 @@
 #include "modules/WeatherData.h"
 #include <cassert>
 #include <iostream>
+#include <fstream>
 
 // No display hardware in the host build.
 IcoMod* ModuleSettings::Logo::create(JsonObjectConst) { return nullptr; }
@@ -107,6 +108,18 @@ int main()
     assert(Community::validEntry(doc.as<JsonObjectConst>()) == (offset>=-720 && offset<=840));
   }
   ConfigSchema::defaults(doc);
+  for (auto name : {"minimal-clock","counter","hydration","motto","system-monitor","day-ring"}) {
+    std::ifstream file(std::string("marketplace/layouts/")+name+".json");
+    DynamicJsonDocument layout(Layout::pool);
+    assert(file && !deserializeJson(layout,file));
+    auto root=layout.as<JsonObjectConst>();
+    assert(Layout::valid(root));
+    layout["layout"][0]["x"]=128;
+    assert(!Layout::valid(root));
+    layout["layout"][0]["x"]=0;
+    layout["layout"][0]["type"]="script";
+    assert(!Layout::valid(root));
+  }
   Trial::Request request{};
   Trial::Lease lease;
   assert(!deserializeJson(doc, R"({"action":"start","id":"0123456789abcdef0123456789abcdef","entry":{"name":"m-trial","enabled":true,"moduleId":"world","config":{"engine":"world-v1","title":"Tokyo","offset":540}}})"));

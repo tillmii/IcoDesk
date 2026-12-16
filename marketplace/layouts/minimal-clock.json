@@ -1,0 +1,55 @@
+{
+  "id": "minimal-clock",
+  "engine": "layout-v1",
+  "version": 1,
+  "title": "Minimal Clock",
+  "author": "IcoDesk",
+  "settings": [
+    {
+      "key": "showDate",
+      "label": "Datum anzeigen",
+      "type": "checkbox",
+      "default": true
+    }
+  ],
+  "layout": [
+    {
+      "type": "text",
+      "x": 64,
+      "y": 20,
+      "align": "center",
+      "value": "{{date.weekday}}",
+      "size": 1,
+      "color": "accent"
+    },
+    {
+      "type": "text",
+      "x": 64,
+      "y": 59,
+      "align": "center",
+      "value": "{{time.clock}}",
+      "size": 3,
+      "color": "foreground"
+    },
+    {
+      "type": "progress",
+      "x": 14,
+      "y": 102,
+      "width": 100,
+      "height": 7,
+      "color": "accent",
+      "value": "{{date.dayProgress}}",
+      "max": 100
+    },
+    {
+      "type": "text",
+      "x": 64,
+      "y": 125,
+      "align": "center",
+      "value": "{{date.formatted}}",
+      "size": 1,
+      "color": "foreground",
+      "visible": "{{settings.showDate}}"
+    }
+  ]
+}
