@@ -4,6 +4,17 @@ import assert from 'node:assert/strict'
 import {types,makeElement,moveElement,blank,fromInstance,bindings,history,problem,reorderLayer} from '../src/editor.js'
 import {layoutPackage,runEvent} from '../src/layout.js'
 
+test('all geometric elements accept only odd stroke widths up to nine',()=>{
+  for(const type of ['line','circle','rect','ring','progress']){
+    const e=makeElement(type,64,80),doc={...blank(),layout:[e]}
+    for(let stroke=0;stroke<=11;stroke++){
+      e.stroke=stroke
+      assert.equal(!problem(doc),stroke%2===1&&stroke<=9)
+      if(!problem(doc)&&['circle','ring'].includes(type))assert.equal(elementBox(e).width,2*e.radius+stroke)
+    }
+  }
+})
+
 test('ring handles track the outer stroke and preserve the common centre',()=>{
   const ring={type:'ring',x:64,y:80,radius:35}
   assert.deepEqual(elementBox(ring),{x:26.5,y:42.5,width:75,height:75})

@@ -96,12 +96,12 @@ inline bool valid(JsonObjectConst def, JsonObjectConst values=JsonObjectConst())
     if (!integer(e["x"],0,127) || !integer(e["y"],0,159) ||
         (e.containsKey("color") && !text(e["color"],64)) ||
         (e.containsKey("visible") && !scalar(e["visible"]))) return false;
+    if (e.containsKey("stroke") && (!integer(e["stroke"],1,9) || e["stroke"].as<int>()%2==0)) return false;
     if (t=="text" || t=="number") {
       if (!scalar(e["value"]) || (e.containsKey("size") && !integer(e["size"],1,5)) ||
           (e.containsKey("decimals") && !integer(e["decimals"],0,3)) ||
           (e.containsKey("align") && e["align"]!="left" && e["align"]!="right" && e["align"]!="center")) return false;
     } else if (t=="line") {
-      if (e.containsKey("stroke") && (!integer(e["stroke"],1,9) || e["stroke"].as<int>()%2==0)) return false;
       if (!integer(e["x2"],0,127) || !integer(e["y2"],0,159)) return false;
     } else if (t=="rect" || t=="progress") {
       if (!integer(e["width"],1,128) || !integer(e["height"],1,160)) return false;

@@ -144,6 +144,7 @@ class Screen {
     if (visible=="false" || visible=="0" || visible=="--") return;
     auto type=e["type"];
     int x=e["x"],y=e["y"],w=e["width"],h=e["height"],r=e["radius"];
+    const int stroke=e["stroke"] | (type=="ring"?5:1);
     uint16_t c=color(resolve(e["color"]));
     String value=resolve(e["value"]);
     if (type=="text" || type=="number") {
@@ -158,32 +159,48 @@ class Screen {
       tft.print(value);
     } else if (type=="line") {
       const int dx=e["x2"].as<int>()-x,dy=e["y2"].as<int>()-y;
-      const int radius=(e["stroke"] | 1)/2;
+      const int radius=stroke/2;
       if (!radius) tft.drawLine(x,y,x+dx,y+dy,c);
       else {
         const int steps=max(1,max(abs(dx),abs(dy)));
         for(int i=0;i<=steps;i++) tft.fillCircle(x+i*dx/steps,y+i*dy/steps,radius,c);
       }
     }
-    else if (type=="rect") {
-      if (e["fill"]) tft.fillRect(x,y,w,h,c);
-      else tft.drawRect(x,y,w,h,c);
-    } else if (type=="circle") {
-      if (e["fill"]) tft.fillCircle(x,y,r,c);
-      else tft.drawCircle(x,y,r,c);
-    } else {
+    else {
+      if (type=="rect" || type=="progress") {
+        if ((type=="rect" && e["fill"]) || min(w,h)<=2*stroke) tft.fillRect(x,y,w,h,c);
+        else for(int i=0;i<stroke;i++) tft.drawRect(x+i,y+i,w-2*i,h-2*i,c);
+        if (type=="rect") return;
+      }
+      if (type=="circle") {
+        if (e["fill"]) tft.fillCircle(x,y,r,c);
+        else if (stroke==1) tft.drawCircle(x,y,r,c);
+        else {
+          // Rasterize the annulus without clearing elements underneath it.
+          const float outer=r+stroke*0.5f, inner=max(0.f,r-stroke*0.5f);
+          for(int dy=-int(outer);dy<=int(outer);dy++){
+            int edge=int(sqrtf(outer*outer-dy*dy));
+            int gap=int(ceilf(sqrtf(max(0.f,inner*inner-dy*dy))));
+            if (!gap) tft.drawFastHLine(x-edge,y+dy,2*edge+1,c);
+            else if (gap<=edge) {
+              tft.drawFastHLine(x-edge,y+dy,edge-gap+1,c);
+              tft.drawFastHLine(x+gap,y+dy,edge-gap+1,c);
+            }
+          }
+        }
+        return;
+      }
       float limit=resolve(e["max"]).toFloat();
       float ratio=limit>0 ? value.toFloat()/limit : 0;
       ratio=isfinite(ratio)?constrain(ratio,0.f,1.f):0;
       if (type=="progress") {
-        tft.drawRect(x,y,w,h,c);
         if (e["vertical"]) tft.fillRect(x,y+h-int(h*ratio),w,int(h*ratio),c);
         else tft.fillRect(x,y,int(w*ratio),h,c);
       } else {
-        tft.drawCircle(x,y,r,c);
+        if (stroke>1) tft.drawCircle(x,y,r,c);
         for (int i=0;i<int(360*ratio);++i) {
           float angle=i*0.017453293f;
-          tft.fillCircle(x+roundf(sinf(angle)*r),y-roundf(cosf(angle)*r),2,c);
+          tft.fillCircle(x+roundf(sinf(angle)*r),y-roundf(cosf(angle)*r),stroke/2,c);
         }
       }
     }

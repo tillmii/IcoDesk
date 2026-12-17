@@ -134,6 +134,14 @@ int main()
     assert(file && !deserializeJson(layout,file));
     auto root=layout.as<JsonObjectConst>();
     assert(Layout::valid(root));
+    for (auto shape : layout["layout"].as<JsonArray>()) {
+      if (shape["type"]=="text" || shape["type"]=="number") continue;
+      for (int stroke=0;stroke<=11;stroke++) {
+        shape["stroke"]=stroke;
+        assert(Layout::valid(root)==(stroke%2==1 && stroke<=9));
+      }
+      shape.remove("stroke");
+    }
     layout["layout"][0]["x"]=128;
     assert(!Layout::valid(root));
     layout["layout"][0]["x"]=0;

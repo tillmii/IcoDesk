@@ -22,10 +22,11 @@ function element(e){
     ('color'in e&&!text(e.color,64))||('visible'in e&&!scalar(e.visible))||
     ['fill','vertical'].some(k=>k in e&&typeof e[k]!=='boolean'))return false
   if(['progress','ring'].includes(e.type)&&(!scalar(e.value)||!scalar(e.max)))return false
+  if('stroke'in e&&(!integer(e.stroke,1,9)||e.stroke%2===0))return false
   switch(e.type){
     case 'number':case 'text':return scalar(e.value)&&(!('size'in e)||integer(e.size,1,5))&&
       (!('decimals'in e)||integer(e.decimals,0,3))&&(!('align'in e)||['left','right','center'].includes(e.align))
-    case 'line':return (!('stroke'in e)||integer(e.stroke,1,9)&&e.stroke%2===1)&&integer(e.x2,0,127)&&integer(e.y2,0,159)
+    case 'line':return integer(e.x2,0,127)&&integer(e.y2,0,159)
     case 'rect':case 'progress':return integer(e.width,1,128)&&integer(e.height,1,160)
     case 'circle':case 'ring':return integer(e.radius,1,64)
     default:return false

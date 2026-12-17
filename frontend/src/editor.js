@@ -18,7 +18,7 @@ const alignment=e=>e.align==='center'?0.5:e.align==='right'?1:0
 export function elementBox(e){
   const {x,y,type}=e
   if(type==='ring'||type==='circle'){
-    const r=e.radius+(type==='ring'?2.5:0.5)
+    const r=e.radius+(type==='circle'&&e.fill?1:e.stroke||(type==='ring'?5:1))/2
     return {x:x-r,y:y-r,width:2*r,height:2*r}
   }
   if(type==='text'||type==='number'){
