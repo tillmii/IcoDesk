@@ -63,6 +63,7 @@ inline bool valid(JsonObjectConst root)
     return false;
   if (root["timezone"] != berlin && root["timezone"] != "UTC0") return false;
   if (!root["rotationSeconds"].is<unsigned>() || root["rotationSeconds"] > 86400) return false;
+  if (root.containsKey("adaptWeb") && !root["adaptWeb"].is<bool>()) return false;
   // Version 1 files created before case synchronization have neither field.
   if (root.containsKey("body") || root.containsKey("ring")) {
     if (!ModuleSettings::color(root["body"].as<const char*>()) ||

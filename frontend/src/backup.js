@@ -51,6 +51,10 @@ export async function readBackup(file,catalog,defaults){
   if(!entries.some(m=>m.enabled&&m.name===startModule))throw Error('Das Startmodul ist nicht aktiv.')
   const palette=Object.fromEntries(Object.keys(defaults.colors).map(k=>[k,colors[k]]))
   const result={version,name,hostname,timezone,rotationSeconds,startModule,colors:palette,modules:entries}
+  if('adaptWeb' in data){
+    if(typeof data.adaptWeb!=='boolean')throw Error('Ungültige Webdesign-Einstellung.')
+    result.adaptWeb=data.adaptWeb
+  }
   if('body' in data||'ring' in data){
     if(!hasCase(data))throw Error('Ungültige Farben für Gehäuse oder Ring.')
     result.body=data.body

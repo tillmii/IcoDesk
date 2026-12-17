@@ -47,6 +47,6 @@ defineExpose({reset})
 <style scoped>
 .pin-fields{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(4px,1.8vw,9px);margin:24px 0 20px}
 .pin-fields input{width:100%;max-width:none;min-width:0;height:clamp(46px,14vw,62px);padding:0;margin:0;text-align:center;letter-spacing:0;font:600 clamp(21px,6vw,29px)/1 system-ui;font-variant-numeric:tabular-nums;border:1px solid #414754;background:#101217;border-radius:11px;caret-color:var(--mint)}
-.pin-fields input:valid{color:var(--mint);background:#192d29;border-color:#376558}
-.pin-fields input:focus{outline:none;border-color:var(--mint);box-shadow:0 0 0 3px #63edc125}
+.pin-fields input:valid{color:var(--mint);background:var(--active);border-color:var(--rim)}
+.pin-fields input:focus{outline:none;border-color:var(--mint);box-shadow:0 0 0 3px color-mix(in srgb,var(--mint) 15%,transparent)}
 </style>

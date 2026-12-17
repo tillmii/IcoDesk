@@ -18,6 +18,11 @@ int main()
   ConfigSchema::defaults(doc);
   auto valid = [&]() { return !doc.overflowed() && ConfigSchema::valid(doc.as<JsonObjectConst>()); };
   assert(valid());
+  doc["adaptWeb"] = false;
+  assert(valid());
+  doc["adaptWeb"] = "false";
+  assert(!valid());
+  doc.remove("adaptWeb");
   doc.remove("body");
   assert(!valid());
   doc.remove("ring");

@@ -282,12 +282,12 @@ function keypress(e){
 </template>
 <style>
 .studio{padding-bottom:32px}
-.studio .ghost{position:fixed;z-index:10;pointer-events:none;transform:translate(12px,-110%);background:#20332f;color:var(--mint);border:1px solid #376558;padding:8px 12px;border-radius:10px;font-size:13px;display:flex;align-items:center;gap:6px}
+.studio .ghost{position:fixed;z-index:10;pointer-events:none;transform:translate(12px,-110%);background:var(--active);color:var(--mint);border:1px solid var(--rim);padding:8px 12px;border-radius:10px;font-size:13px;display:flex;align-items:center;gap:6px}
 .studio .bar,.studio .inline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .studio .heading,.studio .workspace>.bar:first-child,.studio .layerhead{justify-content:space-between}
 .studio button:not(.primary){padding:9px 12px;font-size:14px;border:1px solid var(--line);border-radius:10px;background:#1c2027}
 .studio button:not(.primary):enabled:hover{border-color:#54616b;background:#242a33}
-.studio button.test,.studio button[aria-pressed=true]{color:var(--mint);background:#20332f;border-color:#376558}
+.studio button.test,.studio button[aria-pressed=true]{color:var(--mint);background:var(--active);border-color:var(--rim)}
 .studio button.danger{color:#ffaaa3}
 .studio .tools{margin:0 0 16px}
 .studio .tools small{margin-left:auto}
@@ -304,24 +304,24 @@ function keypress(e){
 .studio .layers button{min-width:0;justify-content:flex-start;font-size:13px;padding:8px}
 .studio .layers svg{flex:none}
 .studio .layers span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.studio .workspace{position:sticky;top:14px;background:radial-gradient(#30353d88 1px,transparent 1px) 0 0/18px 18px,#15181e}
+.studio .workspace{position:sticky;top:14px;background:radial-gradient(#30353d88 1px,transparent 1px) 0 0/18px 18px,var(--stage)}
 .studio .workspace strong{overflow-wrap:anywhere}
 .studio .mat{padding:30px 6px;display:grid;place-items:center}
 .studio .board{position:relative;width:min(100%,324px,48vh);aspect-ratio:4/5;touch-action:none;user-select:none;box-shadow:0 0 0 5px #090b10,0 0 0 6px #444b57,0 16px 32px #0005}
 .studio .board:focus-visible{outline:2px solid var(--mint);outline-offset:6px}
 .studio .board svg{display:block;position:absolute;inset:0}
 .studio .board [data-layer]{cursor:move;pointer-events:all}
-.studio .board [data-layer]:hover,.studio .board .picked{outline:1px dashed #63edc1;outline-offset:3px}
-.studio .board .picked{outline:2px solid #63edc1;filter:drop-shadow(0 0 1px #000)}
+.studio .board [data-layer]:hover,.studio .board .picked{outline:1px dashed var(--mint);outline-offset:3px}
+.studio .board .picked{outline:2px solid var(--mint);filter:drop-shadow(0 0 1px #000)}
 .studio .board.gridOn:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,#8797aa30 1px,transparent 1px),linear-gradient(to bottom,#8797aa30 1px,transparent 1px);background-size:6.25% 5%}
 .studio .switches{justify-content:center;gap:16px}
 .studio .switches label{margin:0}
 .studio p{font-size:13px;color:var(--sub);margin:12px 0 0}
 .studio .workspace p{text-align:center}
 .studio p[role]{color:#ffcb8b;margin:0 0 14px}
-.studio .tabs{gap:4px;background:#0e1014;border-radius:12px;padding:4px;margin-bottom:18px}
+.studio .tabs{gap:4px;background:var(--page);border-radius:12px;padding:4px;margin-bottom:18px}
 .studio .tabs button{padding:8px 4px;flex:1;background:transparent;border-color:transparent;font-size:13px}
-.studio .tabs button[aria-pressed=true]{background:#20332f}
+.studio .tabs button[aria-pressed=true]{background:var(--active)}
 .studio .layerhead{margin-bottom:14px}
 .studio .layerhead button,.studio .inline button{padding:7px}
 .studio .dimensions{display:grid;grid-template-columns:1fr 1fr;gap:10px}

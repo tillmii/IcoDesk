@@ -1,3 +1,4 @@
+import {webTheme,contrast} from '../src/webTheme.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -26,10 +27,37 @@ test('color backup round trip and compatibility with older files',async()=>{
   const restored=await read({...config,...pc})
   assert.equal(restored.body,pc.body)
   assert.equal(restored.ring,pc.ring)
+  assert.equal((await read({...config,adaptWeb:false})).adaptWeb,false)
+  await assert.rejects(read({...config,adaptWeb:0}))
   const legacy={...config}
   delete legacy.body
   delete legacy.ring
   assert.equal(deviceModel(await read(legacy),phone).body,phone.body)
   await assert.rejects(read({...legacy,ring:'#abcdef'}),/Gehäuse/)
   await assert.rejects(read({...legacy,...pc,body:'invalid'}),/Gehäuse/)
+})
+
+test('web colors are optional and synchronized independently of local changes',()=>{
+  const saved={...pc},model={...pc}
+  assert.ok(webTheme({...model,colors:config.colors})['--page'])
+  syncCase(model,saved,{...phone,adaptWeb:false})
+  assert.deepEqual(webTheme(model),{})
+  model.adaptWeb=true
+  syncCase(model,saved,{...pc,adaptWeb:false})
+  assert.equal(model.adaptWeb,true)
+  assert.equal(saved.adaptWeb,false)
+})
+
+test('accent labels, primary actions and secondary text retain contrast',()=>{
+  for(let i=0;i<4096;i++){
+    const accent='#'+i.toString(16).padStart(3,'0').replace(/./g,'$&$&')
+    const theme=webTheme({...phone,colors:{accent}})
+    for(const bg of ['--active','--selected','--panel','--card']){
+      assert.ok(contrast(theme['--mint'],theme[bg])>=4.5,accent)
+    }
+    for(const bg of ['--selected','--card','--page']){
+      assert.ok(contrast('#a4aab4',theme[bg])>=4.5,accent)
+    }
+    assert.ok(contrast(theme['--mint'],theme['--on-accent'])>=4.5,accent)
+  }
 })

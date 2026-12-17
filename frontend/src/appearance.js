@@ -13,6 +13,10 @@ export function deviceModel(config,legacy){
 // Keep independent local edits, including edits to just one of the two colors.
 export function syncCase(model,saved,remote){
   if(!hasCase(remote))return
+  if(remote.adaptWeb!==undefined||saved.adaptWeb!==undefined){
+    if(model.adaptWeb===saved.adaptWeb)model.adaptWeb=remote.adaptWeb
+    saved.adaptWeb=remote.adaptWeb
+  }
   for(const key of ['body','ring']){
     if(model[key]===saved[key])model[key]=remote[key]
     saved[key]=remote[key]

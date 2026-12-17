@@ -2,6 +2,10 @@
 
 ## Local web interface
 
+Under Design, the web interface follows the case, ring and display accent
+colors by default. Switch off "Weboberfläche an IcoDesk anpassen" for the
+original dark mint theme. Save to share the preference across browsers.
+
 After Wi-Fi setup, open http://icodesk.local/ or use the IP address on
 the WLAN screen. The site is part of the firmware. The hostname changes
 if you edit it. Devices on the same network can read the settings over

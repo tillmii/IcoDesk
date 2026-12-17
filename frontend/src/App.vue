@@ -1,4 +1,5 @@
 <script setup>
+import {webTheme} from './webTheme.js'
 import PinFields from './PinFields.vue'
 import {compactLayouts,runEvent} from './layout.js'
 import {computed,ref,watch,onMounted,onUnmounted} from 'vue'
@@ -44,6 +45,13 @@ function read(){
   try{return JSON.parse(localStorage.getItem(key))||initial()}catch{return initial()}
 }
 const model=ref(read()), saved=ref(JSON.stringify(model.value))
+onMounted(()=>{
+  watch(()=>webTheme(model.value),(theme,previous={})=>{
+    const style=document.documentElement.style
+    for(const key in previous)if(!(key in theme))style.removeProperty(key)
+    for(const key in theme)style.setProperty(key,theme[key])
+  },{immediate:true})
+})
 let caseTimer,readingCase=false
 async function refreshCase(){
   if(document.hidden||readingCase||busy.value||restartHost.value)return
@@ -490,6 +498,10 @@ watch(tab,()=>expanded.value='',{flush:'sync'})
     <h3>Gehäuse und Ring</h3>
     <p v-if="device">Diese Farben erscheinen nur in der Webansicht. Nach dem Speichern gelten sie für alle Geräte.</p>
     <div class="pairs"><label>Gehäuse<input type="color" v-model="model.body"></label><label>Ring<input type="color" v-model="model.ring"></label></div>
+    <h3>Weboberfläche</h3>
+    <label>Weboberfläche an IcoDesk anpassen
+      <button type="button" class="switch" role="switch" aria-label="Weboberfläche an IcoDesk anpassen" :aria-checked="model.adaptWeb!==false" @click="model.adaptWeb=model.adaptWeb===false"></button>
+    </label>
   </template>
   <template v-else>
     <h2>Gerät</h2><p>{{device?'Nur ein neuer Hostname erfordert einen Neustart.':'Geräteprofil und Startverhalten in der Vorschau.'}}</p>
