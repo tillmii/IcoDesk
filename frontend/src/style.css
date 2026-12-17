@@ -31,9 +31,11 @@ nav button:hover,.chev:hover{color:white}
 .heading{margin:34px 0 26px}
 h1,h2,.meta strong,.caption strong{font-weight:620;letter-spacing:-.03em}
 h1{font-size:34px}h2{font-size:24px}h3{margin:22px 0 8px;font-size:15px;font-weight:600}
-.primary,.undo,.options button{border-radius:11px;font-size:15px;font-weight:650;height:44px}
+.primary,.undo,.save,.options button{border-radius:11px;font-size:15px;font-weight:650;height:44px}
 .primary{padding:0 20px;background:var(--mint);color:var(--on-accent)}.primary:hover{background:var(--highlight)}
-.undo,.options button{width:44px;background:#1a1d23;border:1px solid #343841}
+.save:enabled{background:var(--mint);color:var(--on-accent);border-color:transparent}
+.save:enabled:hover{background:var(--highlight)}
+.undo,.save,.options button{width:44px;background:#1a1d23;border:1px solid #343841}
 main{display:grid;grid-template-columns:1.07fr 1fr;gap:24px;align-items:start}
 section{border:1px solid var(--line);border-radius:22px;background:var(--panel);min-width:0}
 .stage{position:sticky;top:15px;overflow:hidden;background:radial-gradient(ellipse at 50% 49%,var(--glow),transparent 65%),radial-gradient(#393e463f 1px,transparent 1.3px) center/18px 18px,var(--stage);min-height:536px;display:flex;flex-direction:column}
@@ -107,7 +109,7 @@ input[type=number]{width:105px}
 footer{padding:20px 2px 25px;font-size:12px;gap:8px;flex-wrap:wrap}
 [role=status]{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);border-radius:13px;padding:14px 22px;background:#ceffef;color:#14352b;width:max-content;max-width:95%;z-index:10}
 @media(max-width:900px){main{grid-template-columns:1fr 1fr;gap:14px}.panel{padding:18px}.module{gap:9px}.tile{width:36px;height:36px}.row{height:77px}.stage,.panel{min-height:480px}.meta small{max-width:110px}.arrow{width:32px;height:32px;left:3%}.arrow:last-child{right:3%}}
-@media(max-width:760px){.wrap{width:min(94%,540px)}header .wrap{height:124px;padding-bottom:58px}.brand{font-size:21px}.brand svg{width:30px}nav{bottom:9px;width:100%}nav button{flex:1;padding:9px 0;font-size:13px;gap:5px}.heading{margin:16px 0}h1{font-size:23px}.heading .gap-3{gap:7px}.primary,.undo{height:38px;font-size:13px}.primary{padding:0 12px}.undo{width:36px}main{display:flex;flex-direction:column}section{width:100%;border-radius:18px}.stage:not(.enlarged){position:relative;top:0;min-height:0}.stagehead{padding:9px 15px;font-size:13px}.device{width:min(60%,228px)}.stage:not(.enlarged) .scene{margin-top:-16px}.caption{margin:0 0 13px}.caption strong{font-size:16px}.caption p{margin:1px 0 0;font-size:12px}.triangles{margin:3px 0}.arrow{left:5%}.arrow:last-child{right:5%}.panel{min-height:0;padding:16px}.cards{margin-top:14px;gap:9px}.row{height:70px}.meta strong{font-size:15px}p{font-size:13px}h2{font-size:21px}.drag{padding:10px 2px}.meta small{max-width:112px}.pairs{gap:2px 9px}.pairs label{font-size:13px}.pairs input{width:36px}.themes i{width:12px}}
+@media(max-width:760px){.wrap{width:min(94%,540px)}header .wrap{height:124px;padding-bottom:58px}.brand{font-size:21px}.brand svg{width:30px}nav{bottom:9px;width:100%}nav button{flex:1;padding:9px 0;font-size:13px;gap:5px}.heading{margin:16px 0}h1{font-size:23px}.heading .gap-3{gap:7px}.primary,.undo,.save{height:38px;font-size:13px}.primary{padding:0 12px}.undo,.save{width:36px}main{display:flex;flex-direction:column}section{width:100%;border-radius:18px}.stage:not(.enlarged){position:relative;top:0;min-height:0}.stagehead{padding:9px 15px;font-size:13px}.device{width:min(60%,228px)}.stage:not(.enlarged) .scene{margin-top:-16px}.caption{margin:0 0 13px}.caption strong{font-size:16px}.caption p{margin:1px 0 0;font-size:12px}.triangles{margin:3px 0}.arrow{left:5%}.arrow:last-child{right:5%}.panel{min-height:0;padding:16px}.cards{margin-top:14px;gap:9px}.row{height:70px}.meta strong{font-size:15px}p{font-size:13px}h2{font-size:21px}.drag{padding:10px 2px}.meta small{max-width:112px}.pairs{gap:2px 9px}.pairs label{font-size:13px}.pairs input{width:36px}.themes i{width:12px}}
 @media(prefers-reduced-motion:reduce){.mark{animation:none}}
 .demo.live i{background:var(--mint);box-shadow:0 0 0 4px var(--active)}
 dialog{background:var(--panel);color:inherit;width:min(410px,94vw);padding:24px;border:1px solid var(--line);border-radius:20px;margin:auto}

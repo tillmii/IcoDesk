@@ -24,6 +24,7 @@ const paths={
   Logo:'M12 2 21 7v10l-9 5-9-5V7Z M3 7l9 5 9-5M12 12v10',
   WiFi:'M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0M12 20h.1',
   left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',down:'M6 9l6 6 6-6',up:'M6 15l6-6 6 6',
+  save:'M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM7 3v6h8V3M7 21v-8h10v8',
   check:'M4 12l5 5L20 6',reset:'M4 11a8 8 0 1 1 1 6M4 4v7h7',
   expand:'M4 9V4h5M15 4h5v5M4 15v5h5M20 15v5h-5',close:'M5 5l14 14M19 5 5 19',
   lock:'M7 10V7a5 5 0 1 1 10 0v3M5 10h14v11H5z M12 15v2',

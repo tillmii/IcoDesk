@@ -116,7 +116,9 @@ function removeCommunity(name){
   if(selected.value===name)selected.value=model.value.startModule
   notify('Zum Entfernen bitte speichern.')
 }
-const dirty=computed(()=>JSON.stringify(model.value)!==saved.value)
+// Older configurations omit adaptWeb, which defaults to enabled.
+const snapshot=config=>JSON.stringify({adaptWeb:true,...config})
+const dirty=computed(()=>snapshot(model.value)!==snapshot(savedModel.value))
 const tab=ref('Module'),selected=ref(model.value.modules.find(m=>m.enabled).name),expanded=ref(''),alternate=ref(false)
 const trial=ref(null),trialDialog=ref(),trialSelected=ref(false),trialReady=ref(false)
 const trialValid=computed(()=>trial.value&&validInstance(trial.value))
@@ -284,6 +286,7 @@ watch([()=>model.value.rotationSeconds,selected,expanded,dragging,live,()=>!!tri
 },{immediate:true})
 onUnmounted(()=>{clearInterval(rotation);clearTimeout(timeout)})
 function save(){
+  if(!dirty.value||busy.value||restartHost.value)return
   const bad=model.value.modules.find(m=>dynamic(m)&&!validInstance(m))
   if(bad){
     tab.value='Module'
@@ -405,7 +408,8 @@ watch(tab,()=>expanded.value='',{flush:'sync'})
 <form class="wrap" @submit.prevent="save" v-show="tab!=='Editor'">
 <div class="heading flex justify-between items-center"><h1>{{tab==='Marketplace'?'Marketplace':'Konfigurator'}}</h1>
   <div class="flex items-center gap-3"><button class="undo" type="button" aria-label="Änderungen verwerfen" title="Änderungen verwerfen" :disabled="!dirty" @click="revert"><Icon name="reset" size="18"/></button>
-  <button class="primary" type="submit" :disabled="busy||!!restartHost"><Icon name="check" size="19"/>Speichern</button></div>
+  <button class="save" type="submit" aria-label="Speichern" :title="dirty?'Speichern':'Keine offenen Änderungen'"
+          :disabled="!dirty||busy||!!restartHost"><Icon name="save" size="19"/></button></div>
 </div>
 <Marketplace @edit="editLayout" v-if="tab==='Marketplace'" :model="model" :live="!!device" :dirty="dirty" @try="beginTrial" @install="install" @manage="tab='Module'"/>
 <main v-show="tab!=='Marketplace'">
