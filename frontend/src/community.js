@@ -2,7 +2,7 @@ import {bytes,problem,clone} from './editor.js'
 import {field,layoutPackage,validLayout} from './layout.js'
 import {fetchText,source} from './online.js'
 
-export const firmware='0.9.3'
+export const firmware='0.9.4'
 export const categories=['Uhren & Kalender','Wetter & Umwelt','Informationen','Produktivität','Gesundheit','Spiele & Unterhaltung','Dekoration','Werkzeuge']
 export const licenses=['MIT','CC0-1.0','CC-BY-4.0','Apache-2.0']
 export const communityKey='icodesk-community-v1'

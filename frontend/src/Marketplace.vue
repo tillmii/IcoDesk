@@ -245,8 +245,8 @@ async function load(){
 .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(245px,100%),1fr));gap:18px}
 article{overflow:hidden;background:var(--panel);display:flex;flex-direction:column}
 .sample{position:relative;width:100%;padding:22px;background:radial-gradient(ellipse at 50% 80%,color-mix(in srgb,var(--tint) 21%,#15171c),#101216)}
-.display{display:flex;flex-direction:column;justify-content:space-evenly;width:128px;height:160px;background:#0b0e13;border-radius:6px;box-shadow:0 0 0 4px #272c32,0 8px 18px #0006;font:13px monospace}
-.display :deep(em),.info small{color:var(--mint);font-style:normal}.display :deep(b){font-size:29px}.display :deep(.range){font-size:20px}
+.display{display:flex;flex-direction:column;justify-content:space-evenly;width:128px;height:160px;background:#0b0e13;border-radius:6px;box-shadow:0 0 0 4px #272c32,0 8px 18px #0006;overflow:hidden}
+.info small{color:var(--mint)}
 .badge{position:absolute;top:10px;right:10px;padding:4px 9px;border-radius:20px;background:var(--active);color:var(--mint);font-size:12px}
 .info{padding:17px;flex:1;display:flex;flex-direction:column}.info p{margin-bottom:20px}.info h3{font-size:19px;font-weight:650}
 .installed{display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--mint);font-size:14px;font-weight:600}

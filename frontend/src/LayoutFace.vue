@@ -1,4 +1,5 @@
 <script setup>
+import BitmapText from './BitmapText.vue'
 import {computed,watch} from 'vue'
 import {resolve,syncDay,calendarDay} from './layout.js'
 const props=defineProps(['config','timezone','now','state','colors','selection'])
@@ -47,8 +48,8 @@ const elements=computed(()=>props.config.definition.layout.map(e=>{
 <template>
 <svg viewBox="0 0 128 160" width="100%" height="100%" :style="{background:palette.background}" aria-hidden="true">
   <g v-for="(e,i) in elements" :key="i" :data-layer="selection!==undefined?i:undefined" :class="{picked:selection===i}" v-show="e.show" :stroke="e.ink" :fill="e.fill?e.ink:'none'">
-    <text v-if="e.type==='text'||e.type==='number'" :x="e.x" :y="e.y+7*(e.size||1)" :fill="e.ink" stroke="none"
-      :text-anchor="e.align==='center'?'middle':e.align==='right'?'end':'start'" font-family="monospace" :font-size="10*(e.size||1)">{{e.content}}</text>
+    <BitmapText v-if="e.type==='text'||e.type==='number'" :value="e.content" :x="e.x" :y="e.y" :ink="e.ink"
+      :align="e.align||'left'" :size="e.size||1" :editable="selection!==undefined"/>
     <line v-else-if="e.type==='line'" :x1="e.x" :y1="e.y" :x2="e.x2" :y2="e.y2" :stroke-width="e.stroke||1" stroke-linecap="round"/>
     <template v-else-if="e.type==='rect'||e.type==='progress'">
       <rect :x="e.x" :y="e.y" :width="e.width" :height="e.height"/>

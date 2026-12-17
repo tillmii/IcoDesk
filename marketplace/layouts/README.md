@@ -26,7 +26,8 @@ Use foreground (default), background, accent, danger or a six-digit hex color.
 The device uses a 16-color indexed buffer shared during transitions. Keep
 each screen to eight colors including its background. Text uses a 6 × 8
 pixel cell multiplied by size. Longer lines clip. Use printable ASCII.
-The browser demo approximates the font and uses sample system and weather data.
+The browser uses the same Adafruit GFX classic bitmap font and 6 x 8 cells
+as the display. Demo system and weather readings are sample values.
 
 ## Data
 
