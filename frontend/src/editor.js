@@ -1,4 +1,5 @@
 import {validLayout} from './layout.js'
+import {textBytes} from './bitmap.js'
 
 export const types={text:'Text',number:'Zahl',line:'Linie',rect:'Rechteck',circle:'Kreis',progress:'Balken',ring:'Ring'}
 export const variables={
@@ -12,6 +13,43 @@ export const variables={
 export const clone=value=>JSON.parse(JSON.stringify(value))
 export const bytes=d=>new TextEncoder().encode(JSON.stringify(d)).length
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,Math.round(x)))
+
+const alignment=e=>e.align==='center'?0.5:e.align==='right'?1:0
+export function elementBox(e){
+  const {x,y,type}=e
+  if(type==='ring'||type==='circle'){
+    const r=e.radius+(type==='ring'?2.5:0.5)
+    return {x:x-r,y:y-r,width:2*r,height:2*r}
+  }
+  if(type==='text'||type==='number'){
+    const size=e.size||1,width=Math.max(1,textBytes(e.content).length)*6*size
+    return {x:x-width*alignment(e),y,width,height:8*size}
+  }
+  if(type==='line')return {x:Math.min(x,e.x2),y:Math.min(y,e.y2),width:Math.abs(x-e.x2),height:Math.abs(y-e.y2)}
+  return {x,y,width:e.width,height:e.height}
+}
+
+export function resizeElement(e,handle,dx,dy,width,snap=false){
+  const step=n=>snap?Math.round(n/8)*8:Math.round(n)
+  if(e.type==='line'){
+    const x=handle==='end'?'x2':'x',y=handle==='end'?'y2':'y'
+    return {...e,[x]:clamp(step(e[x]+dx),0,127),[y]:clamp(step(e[y]+dy),0,159)}
+  }
+  const left=handle.includes('w'),top=handle.includes('n')
+  const dw=left?-dx:dx,dh=top?-dy:dy
+  // Keep concentric rings on their shared centre.
+  if(e.type==='circle'||e.type==='ring')
+    return {...e,radius:clamp(step(e.radius+(dw+dh)/2),1,64)}
+  if(e.type==='text'||e.type==='number'){
+    const old=e.size||1,w=width/old
+    const size=clamp(old+(dw*w+dh*8)/(w*w+64),1,5)
+    return {...e,size,x:clamp(e.x+(alignment(e)-Number(left))*w*(size-old),0,127),
+      y:clamp(e.y+(top?8*(old-size):0),0,159)}
+  }
+  const w=clamp(step(e.width+dw),1,left?e.x+e.width:128-e.x)
+  const h=clamp(step(e.height+dh),1,top?e.y+e.height:160-e.y)
+  return {...e,width:w,height:h,x:left?e.x+e.width-w:e.x,y:top?e.y+e.height-h:e.y}
+}
 
 export function moveElement(e,x,y){
   const dx=e.type==='line'?e.x2-e.x:0,dy=e.type==='line'?e.y2-e.y:0

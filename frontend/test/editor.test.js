@@ -1,8 +1,38 @@
 import test from 'node:test'
-import {dragLayer} from '../src/editor.js'
+import {dragLayer,elementBox,resizeElement} from '../src/editor.js'
 import assert from 'node:assert/strict'
 import {types,makeElement,moveElement,blank,fromInstance,bindings,history,problem,reorderLayer} from '../src/editor.js'
 import {layoutPackage,runEvent} from '../src/layout.js'
+
+test('ring handles track the outer stroke and preserve the common centre',()=>{
+  const ring={type:'ring',x:64,y:80,radius:35}
+  assert.deepEqual(elementBox(ring),{x:26.5,y:42.5,width:75,height:75})
+  for(const key of ['nw','ne','sw','se']){
+    assert.deepEqual(resizeElement(ring,key,key.includes('w')?-4:4,key.includes('n')?-4:4),{...ring,radius:39})
+  }
+  assert.equal(resizeElement(ring,'nw',200,200).radius,1)
+  assert.equal(resizeElement(ring,'se',200,200).radius,64)
+})
+
+test('bitmap resizing uses whole scales and anchors the opposite corner',()=>{
+  for(const type of ['text','number']){
+    const e={type,x:64,y:80,align:'center',size:2,content:'05'}
+    const {width}=elementBox(e)
+    assert.equal(width,24)
+    assert.deepEqual(resizeElement(e,'nw',-12,-8,width),{...e,size:3,x:58,y:72})
+    for(let i=-110;i<110;i++){
+      const {size}=resizeElement(e,'se',i,i,width)
+      assert(Number.isInteger(size)&&size>=1&&size<=5)
+    }
+  }
+})
+
+test('shape resizing keeps the far edge and line endpoints independent',()=>{
+  const bar={type:'progress',x:10,y:15,width:40,height:30}
+  assert.deepEqual(resizeElement(bar,'nw',-100,10),{...bar,x:0,y:25,width:50,height:20})
+  const line={type:'line',x:3,y:9,x2:20,y2:40}
+  assert.deepEqual(resizeElement(line,'end',150,-80),{...line,x2:127,y2:0})
+})
 import {layouts} from '../src/layouts.js'
 import {trialEntry} from '../src/trial.js'
 import {createInstance,validInstance} from '../src/marketplace.js'

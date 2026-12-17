@@ -6,7 +6,7 @@ import LayoutFace from './LayoutFace.vue'
 import EditorLogic from './EditorLogic.vue'
 import {layouts} from './layouts.js'
 import {validLayout,layoutPackage,runEvent} from './layout.js'
-import {types,clone,makeElement,moveElement,dragLayer,reorderLayer,blank,bindings,bytes,history,problem} from './editor.js'
+import {types,clone,makeElement,moveElement,resizeElement,dragLayer,reorderLayer,blank,bindings,bytes,history,problem} from './editor.js'
 
 const props=defineProps(['active','model','full','device','connected','ready','status'])
 const emit=defineEmits(['preview','install','tap','retry'])
@@ -132,7 +132,9 @@ function point(e){
 }
 function start(e,type){
   if(!e.isPrimary||e.button!==0||drag)return
-  if(!type){
+  const grip=e.target?.closest('[data-handle]')?.dataset
+  if(grip)board.value.focus({preventScroll:true})
+  else if(!type){
     const groups=document.elementsFromPoint(e.clientX,e.clientY)
       .map(node=>node.closest('[data-layer]')).filter(node=>node&&board.value.contains(node))
     const index=dragLayer(groups.map(node=>Number(node.dataset.layer)),selection.value)
@@ -141,7 +143,8 @@ function start(e,type){
     board.value.focus({preventScroll:true})
   }
   e.currentTarget.setPointerCapture(e.pointerId)
-  drag={id:e.pointerId,type,index:selection.value,original:el.value&&clone(el.value),start:point(e)}
+  drag={id:e.pointerId,type,index:selection.value,original:el.value&&clone(el.value),start:point(e),
+    handle:grip?.handle,width:Number(grip?.width)}
 }
 function startLayer(e,i){
   if(!e.isPrimary||e.button!==0||drag)return
@@ -171,7 +174,9 @@ function move(e){
   const p=point(e),a=drag.original
   if(!drag.moved&&Math.hypot(p.x-drag.start.x,p.y-drag.start.y)<0.4)return
   drag.moved=true
-  layers.value[drag.index]=moveElement(a,round(a.x+p.x-drag.start.x),round(a.y+p.y-drag.start.y))
+  const dx=p.x-drag.start.x,dy=p.y-drag.start.y
+  layers.value[drag.index]=drag.handle?resizeElement(a,drag.handle,dx,dy,drag.width,snap.value):
+    moveElement(a,round(a.x+dx),round(a.y+dy))
 }
 function finish(e,cancel=false){
   if(!drag||drag.id!==e.pointerId)return
@@ -274,7 +279,7 @@ function keypress(e){
         <button @click="emit('retry')">{{connected?'Erneut verbinden':'Freischalten'}}</button>
       </p>
       <p v-else-if="device&&layers.length&&!ready">Verbinde mit dem Gerät …</p>
-      <p v-else>{{device?'Lokale Vorschau · Übertragung nach dem Loslassen':'Vorschau mit Beispieldaten'}} · Pfeiltasten für 1 px, mit Umschalt für 8 px.</p>
+      <p v-else>Zum Skalieren an den Griffen ziehen · Pfeiltasten für 1 px, mit Umschalt für 8 px. {{device?'Übertragung nach dem Loslassen.':'Vorschau mit Beispieldaten.'}}</p>
     </section>
     <section class="inspector">
       <div class="tabs bar">
@@ -377,9 +382,9 @@ function keypress(e){
 .studio .board:focus-visible{outline:2px solid var(--mint);outline-offset:6px}
 .studio .board svg{display:block;position:absolute;inset:0}
 .studio .board [data-layer]{cursor:move;pointer-events:visiblePainted}
-.studio .board [data-layer].picked{pointer-events:all}
-.studio .board [data-layer]:hover,.studio .board .picked{outline:1px dashed var(--mint);outline-offset:3px}
-.studio .board .picked{outline:2px solid var(--mint);filter:drop-shadow(0 0 1px #000)}
+.studio .board .hoverBox{stroke:none}
+.studio .board [data-layer]:hover .hoverBox{stroke:var(--mint);stroke-dasharray:4 3}
+.studio .board .selectionBox{stroke:var(--mint);filter:drop-shadow(0 0 1px #000)}
 .studio .board.gridOn:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,#8797aa30 1px,transparent 1px),linear-gradient(to bottom,#8797aa30 1px,transparent 1px);background-size:6.25% 5%}
 .studio .switches{justify-content:center;gap:16px}
 .studio .switches label{margin:0}

@@ -45,7 +45,7 @@ void systemStatus()
   static const uint32_t imageSize = ESP.getSketchSize();
   const auto* app = esp_ota_get_running_partition();
   StaticJsonDocument<768> stats;
-  stats["version"] = "0.9.7";
+  stats["version"] = "0.9.8";
   stats["target"] = firmwareTarget;
   stats["address"] = app ? app->address : 0;
   stats["build"] = __DATE__ " " __TIME__;

@@ -1,5 +1,6 @@
 <script setup>
 import BitmapText from './BitmapText.vue'
+import {elementBox} from './editor.js'
 import {computed,watch} from 'vue'
 import {resolve,syncDay,calendarDay} from './layout.js'
 const props=defineProps(['config','timezone','now','state','colors','selection'])
@@ -44,6 +45,14 @@ const elements=computed(()=>props.config.definition.layout.map(e=>{
     ink:/^#[0-9a-f]{6}$/i.test(color)?color:Object.hasOwn(palette.value,color)?palette.value[color]:palette.value.foreground,
     content:e.type==='number'&&value!=='--'?(Number(value)||0).toFixed(Math.max(0,Math.min(3,e.decimals||0))):value}
 }))
+const selected=computed(()=>elements.value[props.selection])
+const box=computed(()=>selected.value?.show?elementBox(selected.value):null)
+const handles=computed(()=>{
+  const e=selected.value
+  if(e.type==='line')return [['start',e.x,e.y],['end',e.x2,e.y2]]
+  const {x,y,width,height}=box.value
+  return [['nw',x,y],['ne',x+width,y],['sw',x,y+height],['se',x+width,y+height]]
+})
 </script>
 <template>
 <svg viewBox="0 0 128 160" width="100%" height="100%" :style="{background:palette.background}" aria-hidden="true">
@@ -62,6 +71,16 @@ const elements=computed(()=>props.config.definition.layout.map(e=>{
         :stroke-dasharray="(e.ratio*100)+' 100'" :transform="'rotate(-90 '+e.x+' '+e.y+')'"/>
     </template>
     <line v-if="selection!==undefined&&e.type==='line'" stroke="transparent" stroke-width="5" :x1="e.x" :y1="e.y" :x2="e.x2" :y2="e.y2"/>
+    <rect v-if="selection!==undefined&&selection!==i" class="hoverBox" v-bind="elementBox(e)" pointer-events="none" fill="none" vector-effect="non-scaling-stroke"/>
+  </g>
+  <g v-if="box" class="selectionBox" fill="none" pointer-events="none">
+    <rect v-bind="box" vector-effect="non-scaling-stroke" stroke-width="2"/>
+    <g v-for="[key,x,y] in handles" :key="key" :transform="'translate('+x+' '+y+')'"
+      :data-handle="key" :data-width="box.width" pointer-events="all"
+      :style="{cursor:key.length>2?'move':key==='nw'||key==='se'?'nwse-resize':'nesw-resize'}">
+      <rect x="-4" y="-4" width="8" height="8" stroke="none"/>
+      <rect x="-1.7" y="-1.7" width="3.4" height="3.4" rx=".6" fill="#10151b" stroke-width=".7"/>
+    </g>
   </g>
 </svg>
 </template>
