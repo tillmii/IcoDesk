@@ -17,7 +17,7 @@ export function field(f,v){
     default:return false
   }
 }
-function element(e){
+export function element(e){
   if(!record(e)||!integer(e.x,0,127)||!integer(e.y,0,159)||
     ('color'in e&&!text(e.color,64))||('visible'in e&&!scalar(e.visible))||
     ['fill','vertical'].some(k=>k in e&&typeof e[k]!=='boolean'))return false

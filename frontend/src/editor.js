@@ -25,7 +25,7 @@ export function elementBox(e){
   const {x,y,type}=e
   if(type==='ring'||type==='circle'){
     const r=e.radius+(type==='circle'&&e.fill?1:e.stroke||(type==='ring'?5:1))/2
-    return {x:x-r,y:y-r,width:2*r,height:2*r}
+    return {x:x+.5-r,y:y+.5-r,width:2*r,height:2*r}
   }
   if(type==='text'||type==='number'){
     const size=e.size||1,width=Math.max(1,textBytes(e.content).length)*6*size
@@ -33,7 +33,7 @@ export function elementBox(e){
   }
   if(type==='line'){
     const s=e.stroke||1
-    return {x:Math.min(x,e.x2)-s/2,y:Math.min(y,e.y2)-s/2,width:Math.abs(x-e.x2)+s,height:Math.abs(y-e.y2)+s}
+    return {x:Math.min(x,e.x2)-(s-1)/2,y:Math.min(y,e.y2)-(s-1)/2,width:Math.abs(x-e.x2)+s,height:Math.abs(y-e.y2)+s}
   }
   const pad=borderOutset(e)
   return {x:x-pad,y:y-pad,width:e.width+2*pad,height:e.height+2*pad}

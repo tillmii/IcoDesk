@@ -380,7 +380,7 @@ function keypress(e){
 .studio .mat{padding:30px 6px;display:grid;place-items:center}
 .studio .board{position:relative;width:min(100%,324px,48vh);aspect-ratio:4/5;touch-action:none;user-select:none;box-shadow:0 0 0 5px #090b10,0 0 0 6px #444b57,0 16px 32px #0005}
 .studio .board:focus-visible{outline:2px solid var(--mint);outline-offset:6px}
-.studio .board svg{display:block;position:absolute;inset:0}
+.studio .board svg{display:block;position:absolute;inset:0;z-index:1}
 .studio .board [data-layer]{cursor:move;pointer-events:visiblePainted}
 .studio .board .hoverBox{stroke:none}
 .studio .board [data-layer]:hover .hoverBox{stroke:var(--mint);stroke-dasharray:4 3}

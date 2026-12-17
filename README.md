@@ -178,7 +178,7 @@ after validation. It cannot change the partition layout. There is no
 application-level rollback if a valid image fails to start. Recover via USB
 using a known working firmware build without erasing flash or uploading LittleFS.
 
-### Visual module editor (0.9.5)
+### Visual module editor (0.10.0)
 
 Open **Editor** for a 128 × 160 layout canvas. Begin with a bundled template,
 a blank module or an imported layout-v1 JSON file. Marketplace details and
@@ -201,11 +201,19 @@ copy uses its current settings as defaults.
 - **Installieren** opens **Personalisieren**. Confirm there to add a copy
   to the configuration draft. Use **Speichern** under **Module** to commit it.
 
-The canvas renders locally so elements and handles move together. With the
+The editor, demo and Marketplace render layout-v1 locally at 128 × 160 pixels
+using the device bitmap font, integer drawing routines and RGB565 palette.
+Grid and handles are separate overlays. With the
 device unlocked, the editor sends the final position after a drag to a temporary
 RAM slot. The device uses live readings while the canvas uses sample data.
 Leaving the editor releases the slot. **Personalisieren** shows the actual
 device display when connected.
+
+For a hardware regression test, close the editor, set `ICODESK_PIN` in the
+current process environment and run `node --test frontend/test/raster.test.js`.
+This compares five temporary layouts against the framebuffer at icodesk.local
+and checks that the saved configuration remains unchanged. Without the PIN
+the hardware test is skipped.
 
 ### Declarative layouts (0.7.0)
 

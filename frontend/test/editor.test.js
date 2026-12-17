@@ -23,7 +23,7 @@ test('selection follows both sides of the stroke and thin bars keep an opening',
   assert.equal(bar.height-18,2)
   assert.equal(bar.y+bar.height/2,19)
   assert.deepEqual(elementBox({type:'line',x:60,y:151,x2:120,y2:83,stroke:9}),
-    {x:55.5,y:78.5,width:69,height:77})
+    {x:56,y:79,width:69,height:77})
 })
 
 test('shrinking thick rectangles keeps the opposite visible corner fixed',()=>{
@@ -45,7 +45,7 @@ test('shrinking thick rectangles keeps the opposite visible corner fixed',()=>{
 
 test('ring handles track the outer stroke and preserve the common centre',()=>{
   const ring={type:'ring',x:64,y:80,radius:35}
-  assert.deepEqual(elementBox(ring),{x:26.5,y:42.5,width:75,height:75})
+  assert.deepEqual(elementBox(ring),{x:27,y:43,width:75,height:75})
   for(const key of ['nw','ne','sw','se']){
     assert.deepEqual(resizeElement(ring,key,key.includes('w')?-4:4,key.includes('n')?-4:4),{...ring,radius:39})
   }
