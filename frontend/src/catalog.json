@@ -55,7 +55,7 @@
     "description": "Verbindung, PIN und WLAN-Reset",
     "icon": "⌁",
     "version": "1.0.0",
-    "required": true,
+    "required": false,
     "fields": [],
     "defaults": {}
   },

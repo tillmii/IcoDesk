@@ -136,3 +136,5 @@ dialog a.primary{display:flex;align-items:center;margin-top:20px;overflow-wrap:a
 @media(max-width:720px){.trial{padding:16px}.trial-grid{grid-template-columns:1fr;gap:16px}.trial .device{width:min(55%,25vh)}}
 @media(min-width:941px){nav button{padding-inline:clamp(7px,calc(5vw - 41px),15px)}}
 @media(max-width:560px){nav button{flex-direction:column;gap:3px;padding:7px 0;font-size:clamp(10px,2.7vw,13px)}nav button svg{display:block;width:15px;height:15px}nav{gap:2px}}
+dialog .pin-again{font-size:14px;color:var(--mint);padding:10px 0}
+dialog .pin-again:hover{text-decoration:underline}

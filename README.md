@@ -5,14 +5,16 @@
 After Wi-Fi setup, open http://icodesk.local/ or use the IP address on
 the WLAN screen. The site is part of the firmware. The hostname changes
 if you edit it. Devices on the same network can read the settings over
-HTTP. Unlock the tab with the six-digit PIN on the WLAN screen. The PIN changes
-on restart. Opening a PIN dialog temporarily shows the WLAN module with a
-larger PIN and pauses rotation. Successful entry, cancellation or page exit
+HTTP. Opening a locked tab displays a large six-digit code on the IcoDesk
+and pauses rotation, even when WLAN is hidden. Enter the visible digits
+in the six boxes or paste the entire code. The last digit submits the login
+automatically. Firmware installation still requires explicit confirmation.
+The PIN changes on restart. Successful entry, cancellation or page exit
 restores the previous module. If the browser disappears without notifying
 the device, the prompt ends after 60 seconds. Turn the encoder to dismiss
 it locally. Repeated requests cannot extend the deadline. After a timeout
 or cancellation after 15 seconds, automatic display pauses for 15 seconds.
-The regular WLAN module is still accessible. Use a trusted network and keep
+Use **Code erneut anzeigen** in the dialog to request the code again. Use a trusted network and keep
 this service off the public internet.
 Settings apply directly after saving. Only a hostname change restarts the
 device. The configured start module is used at the next boot. The screen
@@ -114,7 +116,7 @@ is kept in `/config.bak`. WLAN credentials are stored separately.
 | rotationSeconds | 0 disables rotation, otherwise 1–86400 seconds |
 | modules | Array in navigation order with name, enabled and config per entry |
 
-Each registered module must occur once. WiFi stays enabled for recovery.
+Each registered module must occur once. WiFi can be disabled in the rotation. The setup portal remains available.
 Logo supports logoColor, animationSpeed (20–5000 ms) and animate.
 DateTime supports showDate.
 
@@ -158,7 +160,7 @@ Install the first OTA-capable build over USB with PlatformIO Upload on the
 1536 KiB layout. For later updates, build with PlatformIO and select
 `.pio/build/esp32doit-devkit-v1/firmware.bin` in System → Firmware aktualisieren.
 Save pending edits and export settings first. Enter the current six-digit
-PIN displayed by the WLAN module. Leave power connected until the new slot
+PIN displayed on the device. Leave power connected until the new slot
 responds. Reload the page to use the new embedded configurator.
 
 Use only trusted builds on a trusted LAN. HTTP carries the PIN unencrypted.

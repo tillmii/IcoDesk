@@ -23,6 +23,7 @@ std::atomic<int> pendingInput{0};
 std::atomic<bool> pinRequested{false};
 bool pinVisible = false;
 unsigned long pinShownAt = 0;
+bool wifiEnabled = false;
 uint8_t wifiIndex = 0;
 uint8_t count = 0;
 unsigned long lastChange = 0;
@@ -140,7 +141,7 @@ int submitTrial(Trial::Request& request)
 }
 #endif
 
-uint8_t activeIndex() { return pinVisible ? wifiIndex : current; }
+uint8_t activeIndex() { return pinVisible && wifiEnabled ? wifiIndex : current; }
 void requestPinScreen(bool show) { pinRequested.store(show); }
 
 void previewColors(const unsigned int* palette)
@@ -184,6 +185,9 @@ void begin()
       if (entry["enabled"] && entry["name"] == screen.id) found = true;
     if (!found) screen.id[0] = 0;
   }
+  // The prompt and connection recovery must also work outside the rotation.
+  wifiScreen = static_cast<WifiScreen*>(ModuleSettings::Network::create(JsonObjectConst()));
+  wifiEnabled = false;
   int logoIndex = -1;
   for (JsonObjectConst entry : config["modules"].as<JsonArrayConst>())
   {
@@ -210,7 +214,7 @@ void begin()
     if (def->role == ModuleSettings::Role::Splash) logoIndex = count;
     if (def->role == ModuleSettings::Role::Network) {
       wifiIndex = count;
-      wifiScreen = static_cast<WifiScreen*>(modules[count]);
+      wifiEnabled = true;
     }
     if (entry["name"] == config["startModule"])
     {
@@ -259,6 +263,25 @@ void update()
   const int action = pendingInput.exchange(0);
   const int physical = Encoder::rotation();
 #ifndef ICODESK_USE_SERVER
+  // When WLAN is hidden, the provisioning QR still takes priority while offline.
+  static bool recovery = false;
+  const auto link = WiFiService::status();
+  if (!wifiEnabled && (link == WiFiService::Link::Portal || link == WiFiService::Link::ResetFailed)) {
+    if (!recovery) {
+      pinVisible = false;
+      pinRequested.store(false);
+      Display::switchTo(0);
+      wifiScreen->initialize();
+      recovery = true;
+    }
+    if (!wifiScreen->handleButton(true, Encoder::down())) wifiScreen->refresh();
+    Encoder::clicked();
+    return;
+  }
+  if (recovery) {
+    recovery = false;
+    selectModule(current);
+  }
   // Enforce the deadline even while the HTTP task is busy with an upload.
   if (pinVisible && millis() - pinShownAt >= 60000) pinRequested.store(false);
   if (pinRequested.load() && WiFiService::status() == WiFiService::Link::Online &&
@@ -270,7 +293,7 @@ void update()
         pinShownAt = millis();
         Display::switchTo(0);
         wifiScreen->showPin();
-        Serial.printf("PIN display: module %u -> WLAN %u\n", current, wifiIndex);
+        Serial.printf("PIN display: paused module %u\n", current);
       }
       // Showing a web prompt must never arm the physical WLAN reset.
       wifiScreen->handleButton(false, Encoder::down());

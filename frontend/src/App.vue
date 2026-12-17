@@ -1,4 +1,5 @@
 <script setup>
+import PinFields from './PinFields.vue'
 import {compactLayouts,runEvent} from './layout.js'
 import {computed,ref,watch,onMounted,onUnmounted} from 'vue'
 import ModuleFields from './ModuleFields.vue'
@@ -100,6 +101,7 @@ function install(pkg){
   notify(entry.config.title+' hinzugefügt. Zum Übernehmen speichern.')
 }
 function removeCommunity(name){
+  if(active.value.length===1&&active.value[0].name===name)return notify('Aktiviere zuerst ein anderes Modul.')
   model.value.modules=model.value.modules.filter(m=>m.name!==name)
   if(model.value.startModule===name)model.value.startModule=active.value[0].name
   expanded.value=''
@@ -115,7 +117,13 @@ const item=computed(()=>trialSelected.value?trial.value:model.value.modules.find
 const active=computed(()=>model.value.modules.filter(m=>m.enabled))
 const step=ref(0), enlarged=ref(false), message=ref(''),dragging=ref(''),over=ref('')
 let timeout
-const unlocking=ref(false)
+const unlocking=ref(false),pinFields=ref(),cooldown=ref(false)
+let retryTimer
+function clearRetry(){
+  clearTimeout(retryTimer)
+  cooldown.value=false
+}
+onUnmounted(clearRetry)
 const prompt=usePinPrompt()
 const savedModel=computed(()=>JSON.parse(saved.value))
 const palette=colors=>['background','foreground','accent','danger'].map(k=>colors[k]).join('')
@@ -243,6 +251,7 @@ function turn(dir){
   choose(list[i<0?0:(i+dir+list.length)%list.length].name,dir)
 }
 function toggle(m){
+  if(m.enabled&&active.value.length===1)return
   m.enabled=!m.enabled
   if(!m.enabled&&model.value.startModule===m.name)model.value.startModule=active.value[0].name
   if(!m.enabled&&m===item.value)turn(1)
@@ -294,7 +303,7 @@ function save(){
   catch{notify('Speichern im Browser nicht verfügbar.')}
 }
 async function submitPin(){
-  if(busy.value)return
+  if(busy.value||cooldown.value||(unlocking.value&&!/^\d{6}$/.test(pin.value)))return
   busy.value=true
   error.value=''
   if(unlocking.value){
@@ -303,6 +312,15 @@ async function submitPin(){
       dialog.value.close()
       if(pendingPackage)beginTrial(pendingPackage)
     }catch(e){
+      if(['403','429'].includes(e.message)){
+        cooldown.value=true
+        retryTimer=setTimeout(()=>{
+          cooldown.value=false
+          error.value='Bitte erneut eingeben.'
+          pinFields.value?.reset()
+        },3100)
+      }
+      pinFields.value?.reset()
       error.value=({'403':'Falsche PIN. Bitte nach 3 Sekunden erneut versuchen.','429':'Bitte warte 3 Sekunden.','503':'Bildspeicher nicht verfügbar.'})[e.message]||'Livebild nicht erreichbar.'
     }finally{pin.value='';busy.value=false}
     return
@@ -429,7 +447,7 @@ watch(tab,()=>expanded.value='',{flush:'sync'})
           <span class="meta"><strong>{{defs[m.name].title}}</strong><small>{{dynamic(m)?'Marketplace · '+definition(m).title:m.name==='Weather'?m.config.location.name:m.name==='Logo'?(m.config.animate?'Animiert':'Statisch'):m.name==='DateTime'?'Zeit und Datum':'Status und PIN'}}</small></span>
         </button>
         <span v-if="defs[m.name].required" class="fixedmodule" title="Immer aktiv"><Icon name="lock" size="16"/></span>
-        <button v-else type="button" class="switch" role="switch" :aria-label="defs[m.name].title+' aktiv'" :aria-checked="m.enabled" @click="toggle(m)"></button>
+        <button v-else type="button" class="switch" role="switch" :disabled="m.enabled&&active.length===1" :title="m.enabled&&active.length===1?'Mindestens ein Modul muss aktiv bleiben':undefined" :aria-label="defs[m.name].title+' aktiv'" :aria-checked="m.enabled" @click="toggle(m)"></button>
         <button type="button" class="chev" :aria-label="defs[m.name].title+' Optionen'" @click="choose(m.name);expanded=expanded===m.name?'':m.name"><Icon :name="expanded===m.name?'up':'down'" size="17"/></button>
       </div>
       <div v-if="expanded===m.name" class="options">
@@ -488,7 +506,7 @@ watch(tab,()=>expanded.value='',{flush:'sync'})
 </main>
 <footer class="flex justify-between"><span>{{model.name}} · {{model.hostname}}.local</span><span>{{dirty?'Ungespeicherte Änderungen':device?'Gerätekonfiguration':'Lokal im Browser · Kein Gerätezugriff'}}</span></footer>
 </form>
-<dialog ref="dialog" @cancel="busy||restartHost?$event.preventDefault():null" @close="if(!dialog.open){pendingPackage=null;prompt.close();pin='';backup=null;unlocking=false}">
+<dialog ref="dialog" @cancel="busy||restartHost?$event.preventDefault():null" @close="if(!dialog.open){clearRetry();pendingPackage=null;prompt.close();pin='';backup=null;unlocking=false}">
   <template v-if="restartHost">
     <h2>Gespeichert</h2>
     <p>Der IcoDesk startet mit dem neuen Hostnamen neu. Öffne anschließend die neue Adresse.</p>
@@ -496,7 +514,6 @@ watch(tab,()=>expanded.value='',{flush:'sync'})
   </template>
   <form v-else @submit.prevent="submitPin">
     <h2>{{unlocking?'Gerät freischalten':backup?'Konfiguration wiederherstellen':'Auf dem Gerät speichern'}}</h2>
-    <p v-if="unlocking">Pfeile und Display steuern das echte Gerät. Die WLAN-Ansicht zeigt auch die PIN.</p>
     <template v-if="backup">
       <p><strong>{{backup.name}} · {{backup.hostname}}.local</strong></p>
       <p>Startmodul · {{backup.modules.find(m=>m.name===backup.startModule).config.title||native[backup.startModule]?.title}}</p>
@@ -505,12 +522,19 @@ watch(tab,()=>expanded.value='',{flush:'sync'})
       <p>Die Sicherung ersetzt die Geräteeinstellungen. Die WLAN-Zugangsdaten bleiben erhalten.</p>
       <p v-if="dirty" role="alert">Ungespeicherte Änderungen gehen beim Wiederherstellen verloren.</p>
     </template>
-    <p v-if="unlocking">{{prompt.hint.value}} Dieser Tab bleibt bis zum Sperren oder Geräteneustart freigeschaltet.</p>
+    <p v-if="unlocking">{{prompt.hint.value}}</p>
     <p v-else-if="!backup">Die aktuellen Einstellungen werden dauerhaft auf dem IcoDesk gespeichert.</p>
     <p v-if="!unlocking&&(backup||model).hostname!==JSON.parse(saved).hostname">Der neue Hostname erfordert einen Neustart.</p>
-    <input v-if="unlocking" autofocus required inputmode="numeric" autocomplete="off" type="password" maxlength="6" pattern="[0-9]{6}" aria-label="Geräte-PIN" placeholder="PIN" v-model="pin">
+    <PinFields v-if="unlocking" ref="pinFields" :disabled="busy||cooldown" @change="pin=$event" @complete="submitPin"/>
     <p v-if="error" role="alert">{{error}}</p>
-    <div class="flex justify-between gap-3"><button type="button" :disabled="busy" @click="dialog.close()">Abbrechen</button><button class="primary" :disabled="busy">{{busy?'Bitte warten …':unlocking?'Freischalten':backup?'Wiederherstellen':'Bestätigen'}}</button></div>
+    <div class="flex justify-between items-center gap-3">
+      <button type="button" :disabled="busy" @click="dialog.close()">Abbrechen</button>
+      <template v-if="unlocking">
+        <small v-if="busy" aria-live="polite">Prüfe Code …</small>
+        <button v-else type="button" class="pin-again" @click="prompt.open()">Code erneut anzeigen</button>
+      </template>
+      <button v-else class="primary" :disabled="busy">{{busy?'Bitte warten …':backup?'Wiederherstellen':'Bestätigen'}}</button>
+    </div>
   </form>
 </dialog>
 <div v-if="message" role="status">{{message}}</div>

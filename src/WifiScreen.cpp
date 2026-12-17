@@ -24,11 +24,11 @@ static void drawWifiQr(esp_qrcode_handle_t code)
 void WifiScreen::showPin()
 {
   tft.fillScreen(colors[0]);
-  line("WLAN", 14, 2, 2);
-  line("Speicher-PIN", 52);
-  line(ConfigWeb::pin(), 72, 3);
-  line("Im Browser eingeben", 113);
-  line("Drehen zum Beenden", 137, 1, 2);
+  // Six 15 × 35 glyphs, centered with a small gap between the two triples.
+  tft.setFont(nullptr);
+  const char* pin = ConfigWeb::pin();
+  for (int i = 0; i < 6; ++i)
+    tft.drawChar(7 + 19*i + (i >= 3 ? 4 : 0), 62, pin[i], colors[1], colors[0], 3, 5);
 }
 
 void WifiScreen::initialize()

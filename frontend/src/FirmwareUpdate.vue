@@ -1,4 +1,5 @@
 <script setup>
+import PinFields from './PinFields.vue'
 import {ref} from 'vue'
 import {usePinPrompt} from './usePinPrompt.js'
 const prompt=usePinPrompt()
@@ -89,11 +90,12 @@ function reload(){location.reload()}
       <progress :value="progress" max="100" aria-label="Upload"></progress>
       <p>{{progress}} % · Bitte Seite geöffnet lassen und Stromversorgung nicht trennen.</p>
     </template>
-    <form v-else @submit.prevent="install">
+    <form v-else @submit.stop.prevent="install">
       <p>Der IcoDesk startet anschließend neu. {{prompt.hint.value}}</p>
-      <input autofocus required inputmode="numeric" autocomplete="off" type="password" maxlength="6" pattern="[0-9]{6}" aria-label="Geräte-PIN" placeholder="PIN" v-model="pin">
+      <PinFields @change="pin=$event"/>
+      <button type="button" class="pin-again" @click="prompt.open()">Code erneut anzeigen</button>
       <p v-if="error" role="alert">{{error}}</p>
-      <div class="flex justify-between gap-3"><button type="button" @click="modal.close()">Abbrechen</button><button class="primary">Installieren</button></div>
+      <div class="flex justify-between gap-3"><button type="button" @click="modal.close()">Abbrechen</button><button class="primary" :disabled="pin.length!==6">Installieren</button></div>
     </form>
   </dialog>
 </template>

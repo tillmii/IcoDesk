@@ -156,7 +156,7 @@ int main()
   }
   assert(!catalog.overflowed());
   assert(list[0]["fields"][1]["min"] == 20);
-  assert(list[2]["required"] == true);
+  assert(list[2]["required"] == false);
   assert(list[0]["defaults"]["animationSpeed"] == 120);
   std::string json;
   serializeJson(doc, json);
@@ -185,7 +185,10 @@ int main()
   doc["startModule"] = "Logo";
   assert(valid());
   doc["modules"][2]["enabled"] = false;
+  assert(valid());
+  doc["startModule"] = "WiFi";
   assert(!valid());
+  doc["startModule"] = "Logo";
   doc["modules"][2]["enabled"] = true;
   doc["modules"][1]["name"] = "Logo";
   assert(!valid());
