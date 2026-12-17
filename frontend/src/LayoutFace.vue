@@ -77,7 +77,10 @@ const handles=computed(()=>{
       </template>
     </template>
     <template v-else>
-      <circle v-if="e.type==='circle'||e.stroke>1" :cx="e.x" :cy="e.y" :r="e.radius" :stroke-width="e.type==='circle'&&!e.fill?e.stroke:1"/>
+      <!-- SVG strokes wider than the diameter can leave a spurious inner contour. -->
+      <circle v-if="e.type==='circle'&&!e.fill&&e.stroke>=2*e.radius"
+        :cx="e.x" :cy="e.y" :r="e.radius+e.stroke/2" :fill="e.ink" stroke="none"/>
+      <circle v-else-if="e.type==='circle'||e.stroke>1" :cx="e.x" :cy="e.y" :r="e.radius" :stroke-width="e.type==='circle'&&!e.fill?e.stroke:1"/>
       <circle v-if="e.type==='ring'&&e.ratio>0" :cx="e.x" :cy="e.y" :r="e.radius" :stroke-width="e.stroke" stroke-linecap="round" pathLength="100"
         :stroke-dasharray="(e.ratio*100)+' 100'" :transform="'rotate(-90 '+e.x+' '+e.y+')'"/>
     </template>

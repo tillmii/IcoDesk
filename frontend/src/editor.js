@@ -15,10 +15,10 @@ export const bytes=d=>new TextEncoder().encode(JSON.stringify(d)).length
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,Math.round(x)))
 
 const alignment=e=>e.align==='center'?0.5:e.align==='right'?1:0
-// Centre the border on the original edge pixels. Keep a visible opening on thin shapes.
+// Rectangles have a fixed outset so resizing never moves the opposite edge.
 export function borderOutset(e){
-  if(e.type==='rect'&&e.fill)return 0
   const s=e.stroke||1
+  if(e.type==='rect')return e.fill?0:(s-1)/2
   return Math.max((s-1)/2,s-Math.max(0,Math.floor((Math.min(e.width,e.height)-2)/2)))
 }
 export function elementBox(e){

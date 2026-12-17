@@ -173,8 +173,12 @@ class Screen {
           return;
         }
         // Match borderOutset in editor.js. Leave room for progress on narrow bars.
-        const int pad=max(stroke/2,stroke-max(0,(min(w,h)-2)/2));
+        const int pad=type=="rect" ? stroke/2 : max(stroke/2,stroke-max(0,(min(w,h)-2)/2));
         x-=pad; y-=pad; w+=2*pad; h+=2*pad;
+        if (min(w,h)<=2*stroke) {
+          tft.fillRect(x,y,w,h,c);
+          return;
+        }
         for(int i=0;i<stroke;i++) tft.drawRect(x+i,y+i,w-2*i,h-2*i,c);
         if (type=="rect") return;
         x+=stroke; y+=stroke; w-=2*stroke; h-=2*stroke;

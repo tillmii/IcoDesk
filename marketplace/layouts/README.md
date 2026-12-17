@@ -24,9 +24,11 @@ type, x (0–127), y (0–159) and optional color and visible fields.
 
 All five geometric types support an optional `stroke` of 1, 3, 5, 7 or 9 pixels.
 The default is 1 pixel, except for the ring's progress arc (5 pixels).
-At 1 pixel the ring draws only the arc. Rectangle and progress borders grow
-equally inwards and outwards until the opening reaches two pixels, then grow
-outwards. Progress uses the remaining interior. Filled rectangles and circles ignore stroke width.
+At 1 pixel the ring draws only the arc. Rectangle borders stay centered on
+the original edge pixels. When opposite strokes meet, the interior closes,
+as it does for a circle with a stroke wider than its diameter. Progress bars
+reserve space for the fill by expanding the border outwards on narrow bars.
+Filled rectangles and circles ignore stroke width.
 
 Use foreground (default), background, accent, danger or a six-digit hex color.
 The device uses a 16-color indexed buffer shared during transitions. Keep

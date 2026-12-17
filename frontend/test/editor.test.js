@@ -26,6 +26,23 @@ test('selection follows both sides of the stroke and thin bars keep an opening',
     {x:55.5,y:78.5,width:69,height:77})
 })
 
+test('shrinking thick rectangles keeps the opposite visible corner fixed',()=>{
+  for(const stroke of [1,3,5,7,9]){
+    const e={type:'rect',x:32,y:40,width:34,height:25,stroke}
+    for(const key of ['nw','ne','sw','se']){
+      const left=key.includes('w'),top=key.includes('n')
+      const anchor=b=>[b.x+(left?b.width:0),b.y+(top?b.height:0)]
+      const fixed=anchor(elementBox(e))
+      for(let d=0;d<=36;d++){
+        const box=elementBox(resizeElement(e,key,left?d:-d,top?d:-d))
+        assert.deepEqual(anchor(box),fixed)
+        assert.equal(box.width,Math.max(1,e.width-d)+stroke-1)
+        assert.equal(box.height,Math.max(1,e.height-d)+stroke-1)
+      }
+    }
+  }
+})
+
 test('ring handles track the outer stroke and preserve the common centre',()=>{
   const ring={type:'ring',x:64,y:80,radius:35}
   assert.deepEqual(elementBox(ring),{x:26.5,y:42.5,width:75,height:75})
