@@ -173,7 +173,12 @@ async function load(){
           <p>{{p.description}}</p>
           <div class="actions">
             <button type="button" :class="{install:pending(p).length}" @click="show(p)">{{pending(p).length?'Update':'Details'}}</button>
-            <span v-if="count(p)" class="installed"><Icon name="check" size="16"/>Installiert</span>
+            <template v-if="count(p)">
+              <span class="installed"><Icon name="check" size="16"/>Installiert</span>
+              <button type="button" class="install extra" :disabled="p.compatible===false"
+                :aria-label="p.title+' nochmal installieren'" title="Weitere Kopie testen und installieren"
+                @click="action('try',p)">+1</button>
+            </template>
             <button v-else type="button" class="install" :disabled="p.compatible===false" @click="action('try',p)">+ Installieren</button>
           </div>
         </div>
@@ -206,7 +211,13 @@ async function load(){
       <div class="actions">
         <button type="button" @click="detail.close()">Schließen</button>
         <button v-if="current" type="button" class="install" @click="apply(current,original)">Update</button>
-        <button type="button" class="install" :disabled="!valid" @click="action('try',selected)">{{count(selected)?'Nochmal installieren':'Installieren'}}</button>
+        <div v-if="count(selected)" class="repeat">
+          <span class="installed"><Icon name="check" size="16"/>Installiert</span>
+          <button type="button" class="install extra" :disabled="!valid"
+            :aria-label="selected.title+' nochmal installieren'" title="Weitere Kopie testen und installieren"
+            @click="action('try',selected)">+1</button>
+        </div>
+        <button v-else type="button" class="install" :disabled="!valid" @click="action('try',selected)">Installieren</button>
       </div>
     </template>
   </dialog>
@@ -241,6 +252,8 @@ article{overflow:hidden;background:var(--panel);display:flex;flex-direction:colu
 .installed{display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--mint);font-size:14px;font-weight:600}
 .info .actions{display:grid;grid-template-columns:auto 1fr;gap:8px}
 .info .actions button{padding-inline:7px}
+.repeat{display:flex;align-items:center;gap:10px}
+.actions .extra{grid-column:3;min-width:36px;padding-inline:7px;font-weight:600;white-space:nowrap}
 .actions{justify-content:space-between;margin-top:auto}.actions button:hover,.tools button:hover,.sample:hover{color:white;background:#2c3540}
 dialog p{margin:10px 0}dialog .actions{margin-top:20px;justify-content:flex-end;gap:8px}
 dialog .actions button:first-child{margin-right:auto}
