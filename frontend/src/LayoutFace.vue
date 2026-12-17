@@ -42,8 +42,8 @@ const elements=computed(()=>props.config.definition.layout.map(e=>{
   const value=get(e.value),max=Number(get(e.max)),color=get(e.color)
   const ratio=max>0?Math.min(1,Math.max(0,Number(value)/max||0)):0
   const stroke=e.stroke||(e.type==='ring'?5:1)
-  const inset=stroke/2
-  return {...e,ratio,stroke,inset,show:!['false','0','--'].includes(String(get(e.visible))),
+  const frame=['rect','progress'].includes(e.type)?elementBox(e):null
+  return {...e,ratio,stroke,frame,show:!['false','0','--'].includes(String(get(e.visible))),
     ink:/^#[0-9a-f]{6}$/i.test(color)?color:Object.hasOwn(palette.value,color)?palette.value[color]:palette.value.foreground,
     content:e.type==='number'&&value!=='--'?(Number(value)||0).toFixed(Math.max(0,Math.min(3,e.decimals||0))):value}
 }))
@@ -51,7 +51,10 @@ const selected=computed(()=>elements.value[props.selection])
 const box=computed(()=>selected.value?.show?elementBox(selected.value):null)
 const handles=computed(()=>{
   const e=selected.value
-  if(e.type==='line')return [['start',e.x,e.y],['end',e.x2,e.y2]]
+  if(e.type==='line'){
+    const dx=Math.sign(e.x2-e.x)*e.stroke/2,dy=Math.sign(e.y2-e.y)*e.stroke/2
+    return [['start',e.x-dx,e.y-dy],['end',e.x2+dx,e.y2+dy]]
+  }
   const {x,y,width,height}=box.value
   return [['nw',x,y],['ne',x+width,y],['sw',x,y+height],['se',x+width,y+height]]
 })
@@ -63,11 +66,15 @@ const handles=computed(()=>{
       :align="e.align||'left'" :size="e.size||1" :editable="selection!==undefined"/>
     <line v-else-if="e.type==='line'" :x1="e.x" :y1="e.y" :x2="e.x2" :y2="e.y2" :stroke-width="e.stroke||1" stroke-linecap="round"/>
     <template v-else-if="e.type==='rect'||e.type==='progress'">
-      <rect v-if="(e.type==='rect'&&e.fill)||Math.min(e.width,e.height)<=2*e.stroke"
-        :x="e.x" :y="e.y" :width="e.width" :height="e.height" :fill="e.ink" stroke="none"/>
-      <rect v-else :x="e.x+e.inset" :y="e.y+e.inset" :width="e.width-e.stroke" :height="e.height-e.stroke" :stroke-width="e.stroke" fill="none"/>
-      <rect v-if="e.type==='progress'" :fill="e.ink" stroke="none" :x="e.x" :y="e.y+(e.vertical?e.height*(1-e.ratio):0)"
-        :width="e.width*(e.vertical?1:e.ratio)" :height="e.height*(e.vertical?e.ratio:1)"/>
+      <rect v-if="(e.type==='rect'&&e.fill)||Math.min(e.frame.width,e.frame.height)<=2*e.stroke"
+        v-bind="e.frame" :fill="e.ink" stroke="none"/>
+      <template v-else>
+        <rect :x="e.frame.x+e.stroke/2" :y="e.frame.y+e.stroke/2" :width="e.frame.width-e.stroke" :height="e.frame.height-e.stroke" :stroke-width="e.stroke" fill="none"/>
+        <rect v-if="e.type==='progress'" :fill="e.ink" stroke="none" :x="e.frame.x+e.stroke"
+          :y="e.frame.y+e.stroke+(e.vertical?Math.ceil((e.frame.height-2*e.stroke)*(1-e.ratio)):0)"
+          :width="Math.floor((e.frame.width-2*e.stroke)*(e.vertical?1:e.ratio))"
+          :height="Math.floor((e.frame.height-2*e.stroke)*(e.vertical?e.ratio:1))"/>
+      </template>
     </template>
     <template v-else>
       <circle v-if="e.type==='circle'||e.stroke>1" :cx="e.x" :cy="e.y" :r="e.radius" :stroke-width="e.type==='circle'&&!e.fill?e.stroke:1"/>

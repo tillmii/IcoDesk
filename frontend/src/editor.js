@@ -15,6 +15,12 @@ export const bytes=d=>new TextEncoder().encode(JSON.stringify(d)).length
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,Math.round(x)))
 
 const alignment=e=>e.align==='center'?0.5:e.align==='right'?1:0
+// Centre the border on the original edge pixels. Keep a visible opening on thin shapes.
+export function borderOutset(e){
+  if(e.type==='rect'&&e.fill)return 0
+  const s=e.stroke||1
+  return Math.max((s-1)/2,s-Math.max(0,Math.floor((Math.min(e.width,e.height)-2)/2)))
+}
 export function elementBox(e){
   const {x,y,type}=e
   if(type==='ring'||type==='circle'){
@@ -25,8 +31,12 @@ export function elementBox(e){
     const size=e.size||1,width=Math.max(1,textBytes(e.content).length)*6*size
     return {x:x-width*alignment(e),y,width,height:8*size}
   }
-  if(type==='line')return {x:Math.min(x,e.x2),y:Math.min(y,e.y2),width:Math.abs(x-e.x2),height:Math.abs(y-e.y2)}
-  return {x,y,width:e.width,height:e.height}
+  if(type==='line'){
+    const s=e.stroke||1
+    return {x:Math.min(x,e.x2)-s/2,y:Math.min(y,e.y2)-s/2,width:Math.abs(x-e.x2)+s,height:Math.abs(y-e.y2)+s}
+  }
+  const pad=borderOutset(e)
+  return {x:x-pad,y:y-pad,width:e.width+2*pad,height:e.height+2*pad}
 }
 
 export function resizeElement(e,handle,dx,dy,width,snap=false){

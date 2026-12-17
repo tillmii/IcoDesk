@@ -15,6 +15,17 @@ test('all geometric elements accept only odd stroke widths up to nine',()=>{
   }
 })
 
+test('selection follows both sides of the stroke and thin bars keep an opening',()=>{
+  const rect={type:'rect',x:10,y:15,width:40,height:30,stroke:9}
+  assert.deepEqual(elementBox(rect),{x:6,y:11,width:48,height:38})
+  assert.deepEqual(elementBox({...rect,fill:true}),{x:10,y:15,width:40,height:30})
+  const bar=elementBox({...rect,type:'progress',height:8})
+  assert.equal(bar.height-18,2)
+  assert.equal(bar.y+bar.height/2,19)
+  assert.deepEqual(elementBox({type:'line',x:60,y:151,x2:120,y2:83,stroke:9}),
+    {x:55.5,y:78.5,width:69,height:77})
+})
+
 test('ring handles track the outer stroke and preserve the common centre',()=>{
   const ring={type:'ring',x:64,y:80,radius:35}
   assert.deepEqual(elementBox(ring),{x:26.5,y:42.5,width:75,height:75})

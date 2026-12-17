@@ -168,9 +168,16 @@ class Screen {
     }
     else {
       if (type=="rect" || type=="progress") {
-        if ((type=="rect" && e["fill"]) || min(w,h)<=2*stroke) tft.fillRect(x,y,w,h,c);
-        else for(int i=0;i<stroke;i++) tft.drawRect(x+i,y+i,w-2*i,h-2*i,c);
+        if (type=="rect" && e["fill"]) {
+          tft.fillRect(x,y,w,h,c);
+          return;
+        }
+        // Match borderOutset in editor.js. Leave room for progress on narrow bars.
+        const int pad=max(stroke/2,stroke-max(0,(min(w,h)-2)/2));
+        x-=pad; y-=pad; w+=2*pad; h+=2*pad;
+        for(int i=0;i<stroke;i++) tft.drawRect(x+i,y+i,w-2*i,h-2*i,c);
         if (type=="rect") return;
+        x+=stroke; y+=stroke; w-=2*stroke; h-=2*stroke;
       }
       if (type=="circle") {
         if (e["fill"]) tft.fillCircle(x,y,r,c);

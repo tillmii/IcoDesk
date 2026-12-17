@@ -310,9 +310,9 @@ function keypress(e){
           </label>
         </div>
         <label v-if="['line','ring','progress'].includes(el.type)||(['rect','circle'].includes(el.type)&&!el.fill)">Linienstärke
-          <select :value="el.stroke||(el.type==='ring'?5:1)" @change="el.stroke=Number($event.target.value)">
-            <option v-for="n in [1,3,5,7,9]" :key="n" :value="n">{{n}} px</option>
-          </select>
+          <input type="number" min="1" max="9" step="2" :value="el.stroke||(el.type==='ring'?5:1)"
+            @input="$event.target.validity.valid&&$event.target.value&&(el.stroke=$event.target.valueAsNumber)"
+            @change="$event.target.value=el.stroke||(el.type==='ring'?5:1)" title="1, 3, 5, 7 oder 9 Pixel">
         </label>
         <label v-if="['text','number'].includes(el.type)">Ausrichtung
           <select :value="el.align||'left'" @change="el.align=$event.target.value"><option value="left">Links</option><option value="center">Mitte</option><option value="right">Rechts</option></select>
