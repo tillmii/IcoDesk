@@ -65,11 +65,15 @@ function options(f,v){
   <label>Ereignis<select v-model="event"><option value="onClick">Beim Tippen</option><option value="onNewDay">Neuer Tag</option></select></label>
   <div v-for="(a,i) in doc.actions?.[event]" :key="i" class="action-row">
     <label>Zähler<select v-model="a.target"><option v-for="k in names" :key="k">{{k}}</option></select></label>
-    <label>Aktion<select v-model="a.type" @change="a.value??=1">
+    <label>Aktion<select v-model="a.type" @change="a.value??=1;delete a.daily;delete a.pulseMs">
       <option value="increment">Erhöhen</option><option value="decrement">Verringern</option><option value="set">Setzen</option>
       <option value="toggle">Umschalten</option><option value="reset">Zurücksetzen</option>
     </select></label>
     <label v-if="!['toggle','reset'].includes(a.type)">Wert<input v-model="a.value" list="action-sources"></label>
+    <label v-if="a.type==='set'">Puls in ms
+      <input type="number" min="100" max="60000" placeholder="Dauerhaft" :value="a.pulseMs" @input="$event.target.value?a.pulseMs=Number($event.target.value):delete a.pulseMs">
+    </label>
+    <p v-if="a.daily">Tagesziel mit Serie und Rekord</p>
     <button @click="doc.actions[event].splice(i,1)">Aktion entfernen</button>
   </div>
   <datalist id="action-sources"><option v-for="f in doc.settings?.filter(f=>f.type==='number')" :key="f.key" :value="'{{settings.'+f.key+'}}'">{{f.label}}</option></datalist>

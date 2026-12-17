@@ -25,7 +25,7 @@ function element(e){
   switch(e.type){
     case 'number':case 'text':return scalar(e.value)&&(!('size'in e)||integer(e.size,1,5))&&
       (!('decimals'in e)||integer(e.decimals,0,3))&&(!('align'in e)||['left','right','center'].includes(e.align))
-    case 'line':return integer(e.x2,0,127)&&integer(e.y2,0,159)
+    case 'line':return (!('stroke'in e)||integer(e.stroke,1,9)&&e.stroke%2===1)&&integer(e.x2,0,127)&&integer(e.y2,0,159)
     case 'rect':case 'progress':return integer(e.width,1,128)&&integer(e.height,1,160)
     case 'circle':case 'ring':return integer(e.radius,1,64)
     default:return false
@@ -47,6 +47,8 @@ export function validLayout(d,values){
   if(!Object.entries(state).every(([k,v])=>key(k)&&integer(v)))return false
   return Object.entries(actions).every(([event,list])=>['onClick','onNewDay'].includes(event)&&
     Array.isArray(list)&&list.length<=16&&list.every(a=>record(a)&&key(a.target)&&Object.hasOwn(state,a.target)&&
+    (!('daily'in a)||(a.daily===true&&event==='onClick'&&list.length===1&&a.type==='toggle'&&a.target==='done'&&Object.hasOwn(state,'streak')&&Object.hasOwn(state,'best')))&&
+    (!('pulseMs'in a)||(a.type==='set'&&integer(a.pulseMs,100,60000)))&&
     (['reset','toggle'].includes(a.type)||(['set','increment','decrement'].includes(a.type)&&scalar(a.value)))))
 }
 export function layoutPackage(definition,category='Layout',color='#63edc1',description='Eigenes Display-Layout'){
@@ -92,11 +94,45 @@ export async function compactLayouts(config,headers,request=fetch){
   return copy
 }
 
-export function runEvent(c,state,event){
+export function calendarDay(now,timezone){
+  const date=new Date(now).toLocaleDateString('sv-SE',{timeZone:timezone==='UTC0'?'UTC':'Europe/Berlin'})
+  return Date.parse(date)/86400000
+}
+export function syncDay(c,state,day){
+  if(state.day===day)return
+  if(state.day!==undefined)runEvent(c,state,'onNewDay')
+  state.day=day
+  if(!c.definition.actions?.onClick?.some(a=>a.daily))return
+  state.vars??={...c.definition.state}
+  const h=state.habit??={last:0,series:0,best:0}
+  state.vars.done=Number(h.last===day)
+  state.vars.streak=h.last===day||h.last===day-1?h.series:0
+  state.vars.best=h.best
+}
+export function runEvent(c,state,event,timezone,now=Date.now()){
+  if(event==='onClick')syncDay(c,state,calendarDay(now,timezone))
   const d=c.definition
   state.vars??={...d.state}
   for(const a of d.actions?.[event]||[]){
     const k=a.target,old=state.vars[k]
+    if(a.daily){
+      const h=state.habit
+      if(h.last===state.day){
+        h.last=--h.series?state.day-1:0
+        h.best=h.previousBest
+      }else{
+        h.series=state.vars.streak+1
+        h.last=state.day
+        h.previousBest=h.best
+        h.best=Math.max(h.series,h.best)
+      }
+      Object.assign(state.vars,{done:Number(h.last===state.day),streak:h.series,best:h.best})
+      continue
+    }
+    if(a.pulseMs){
+      state.expires??={}
+      state.expires[k]=now+a.pulseMs
+    }else if(state.expires)delete state.expires[k]
     const raw=resolve(a.value,c,state,{})
     const n=Math.max(-999999,Math.min(999999,parseInt(raw,10)||0))
     const result={increment:old+n,decrement:old-n,set:n,reset:d.state[k],toggle:Number(!old)}

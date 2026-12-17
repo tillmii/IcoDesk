@@ -232,7 +232,7 @@ function tap(){
   else if(dynamic(item.value)){
     const state=states.value[item.value.name],engine=item.value.config.engine
     if(!state)return
-    if(engine==='layout-v1')runEvent(item.value.config,state,'onClick')
+    if(engine==='layout-v1')runEvent(item.value.config,state,'onClick',model.value.timezone)
     else if(engine==='reminder-v1')state.started=Date.now()
     else if(engine==='interval-v1'||engine==='stopwatch-v1'){
       if(state.started){state.elapsed+=Date.now()-state.started;state.started=0}

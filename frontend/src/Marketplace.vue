@@ -157,7 +157,7 @@ async function load(){
         <button type="button" class="sample" :aria-label="'Details zu '+p.title" @click="show(p)">
           <span class="display"><ModuleFace :config="p.config" :timezone="model.timezone" :colors="model.colors"/></span>
           <span v-if="p.compatible===false" class="badge">Ab v{{p.manifest.minFirmware}}</span>
-          <span v-else-if="count(p)" class="badge">{{count(p)}} × installiert</span>
+          <span v-else-if="count(p)>1" class="badge">{{count(p)}} × installiert</span>
         </button>
         <div class="info">
           <small>{{p.category}} · v{{version(p)}}</small>
@@ -167,7 +167,8 @@ async function load(){
           <div class="actions">
             <button type="button" @click="show(p)">{{updates(p.source||p).length?'Update verfügbar':'Details'}}</button>
             <button type="button" class="try" :disabled="p.compatible===false" @click="action('try',p)">Ausprobieren</button>
-            <button type="button" class="install" :disabled="full||p.compatible===false" @click="action('install',p)">{{count(p)?'+ Weitere':'+ Installieren'}}</button>
+            <span v-if="count(p)" class="installed"><Icon name="check" size="16"/>Installiert</span>
+            <button v-else type="button" class="install" :disabled="full||p.compatible===false" @click="action('install',p)">+ Installieren</button>
           </div>
         </div>
       </article>
@@ -209,7 +210,7 @@ async function load(){
       <div class="actions">
         <button type="button" @click="detail.close()">Schließen</button>
         <button type="button" :disabled="!valid" @click="action('try',selected)">Ausprobieren</button>
-        <button type="button" class="install" :disabled="full||!valid" @click="action('install',selected)">{{full?'Alle Plätze belegt':'Installieren'}}</button>
+        <button type="button" class="install" :disabled="full||!valid" @click="action('install',selected)">{{full?'Alle Plätze belegt':count(selected)?'Weitere Kopie installieren':'Installieren'}}</button>
       </div>
     </template>
   </dialog>
@@ -247,6 +248,7 @@ article{overflow:hidden;background:var(--panel);display:flex;flex-direction:colu
 .display :deep(em),.info small{color:var(--mint);font-style:normal}.display :deep(b){font-size:29px}.display :deep(.range){font-size:20px}
 .badge{position:absolute;top:10px;right:10px;padding:4px 9px;border-radius:20px;background:var(--active);color:var(--mint);font-size:12px}
 .info{padding:17px;flex:1;display:flex;flex-direction:column}.info p{margin-bottom:20px}.info h3{font-size:19px;font-weight:650}
+.installed{display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--mint);font-size:14px;font-weight:600}
 .info .actions{display:grid;grid-template-columns:auto 1fr;gap:8px}
 .info .actions .try{grid-column:1/-1;grid-row:1;border:1px solid color-mix(in srgb,var(--mint) 27%,transparent);color:var(--mint)}
 .info .actions button{padding-inline:7px}

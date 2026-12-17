@@ -1,5 +1,6 @@
 #pragma once
 #include "LayoutStore.h"
+#include "HabitStore.h"
 #include "Display.h"
 #include "RandomUtils.h"
 #include "TimeService.h"
@@ -28,6 +29,15 @@ class Screen {
   int state[16]={};
   uint32_t checked=0, signature=0;
   int day=0;
+  Habit habit;
+  bool daily=false;
+  const char* owner=nullptr;
+  uint32_t expires[16]={};
+  void syncHabit() {
+    state[slot("done")]=habit.last==day;
+    state[slot("streak")]=habit.streak(day);
+    state[slot("best")]=habit.best;
+  }
   bool initialized=false, dirty=true;
   JsonObjectConst def,values;
   struct tm clock={};
@@ -102,7 +112,18 @@ class Screen {
       const char* target=a["target"];
       int i=slot(target);
       if (i<0) continue;
+      if (daily && a["daily"]==true) {
+        if (synced) {
+          habit.toggle(day);
+          syncHabit();
+          if (owner && !habitRecord(owner,habit,true)) Serial.println("Habit: save failed");
+        }
+        continue;
+      }
       auto type=a["type"];
+      uint32_t duration=a["pulseMs"] | 0;
+      expires[i]=duration ? (millis()+duration) : 0;
+      if (duration && !expires[i]) expires[i]=1;
       long value=resolve(a["value"]).toInt();
       value=constrain(value,-999999L,999999L);
       if (type=="increment") value=state[i]+value;
@@ -135,7 +156,15 @@ class Screen {
       tft.setTextColor(c);
       tft.setCursor(x,y);
       tft.print(value);
-    } else if (type=="line") tft.drawLine(x,y,e["x2"].as<int>(),e["y2"].as<int>(),c);
+    } else if (type=="line") {
+      const int dx=e["x2"].as<int>()-x,dy=e["y2"].as<int>()-y;
+      const int radius=(e["stroke"] | 1)/2;
+      if (!radius) tft.drawLine(x,y,x+dx,y+dy,c);
+      else {
+        const int steps=max(1,max(abs(dx),abs(dy)));
+        for(int i=0;i<=steps;i++) tft.fillCircle(x+i*dx/steps,y+i*dy/steps,radius,c);
+      }
+    }
     else if (type=="rect") {
       if (e["fill"]) tft.fillRect(x,y,w,h,c);
       else tft.drawRect(x,y,w,h,c);
@@ -161,21 +190,28 @@ class Screen {
   }
 public:
   void reset() { initialized=false; day=0; }
-  void enter(JsonObjectConst cfg)
+  void enter(JsonObjectConst cfg,const char* id)
   {
     def=definition(cfg);
     values=cfg["values"].as<JsonObjectConst>();
     dirty=true;
     if (def.isNull()) { tft.fillScreen(colors[0]); line("Layout fehlt",70); return; }
     if (!initialized) {
+      owner=cfg.containsKey("definition")?nullptr:id;
+      habit=Habit{};
+      daily=false;
+      memset(expires,0,sizeof(expires));
+      for(JsonObjectConst a:def["actions"]["onClick"].as<JsonArrayConst>())
+        if(a["daily"]==true) daily=true;
+      if(daily && owner) habitRecord(owner,habit,false);
       int i=0;
       for (auto p:def["state"].as<JsonObjectConst>()) state[i++]=p.value().as<int>();
       initialized=true;
     }
     refresh();
   }
-  void click() { if (!def.isNull()) { run("onClick"); dirty=true; refresh(); } }
-  void refresh()
+  void click() { if (!def.isNull()) { dirty=true; refresh(true); } }
+  void refresh(bool clicked=false)
   {
     if (def.isNull() || (!dirty && millis()-checked<100)) return;
     checked=millis();
@@ -183,10 +219,22 @@ public:
     synced=TimeService::ready(now);
     if (synced) {
       localtime_r(&now,&clock);
-      int today=clock.tm_year*400+clock.tm_yday;
+      int today=Community::dayNumber(clock.tm_year+1900,clock.tm_mon+1,clock.tm_mday);
       if (day && day!=today) run("onNewDay");
-      day=today;
+      if (today!=day) {
+        day=today;
+        if(daily) syncHabit();
+      }
     }
+    int index=0;
+    for(auto p:def["state"].as<JsonObjectConst>()) {
+      if(expires[index] && int32_t(checked-expires[index])>=0) {
+        expires[index]=0;
+        state[index]=p.value().as<int>();
+      }
+      ++index;
+    }
+    if(clicked) run("onClick");
     uint32_t next=2166136261u;
     auto elements=def["layout"].as<JsonArrayConst>();
     for (JsonObjectConst e:elements) {

@@ -80,29 +80,29 @@
         "name": "Habit Tracker",
         "category": "Gesundheit",
         "color": "#79ecc2",
-        "description": "Tippe, wenn du dein Tagesziel erreicht hast. Ein weiterer Tipp hebt den Haken auf. Startet täglich neu.",
+        "description": "Hake dein Tagesziel ab und verfolge deine Serie. Ein verpasster Tag setzt nur die Serie zurück.",
         "tags": [
           "routine",
           "ziel"
         ],
         "engine": "layout-v1",
-        "minFirmware": "0.9.0",
-        "version": "1.0.0",
+        "minFirmware": "0.9.1",
+        "version": "1.1.0",
         "license": "MIT",
-        "changes": "Erste Veröffentlichung."
+        "changes": "Serie und Rekord pro Gerät und Kopie, größerer Haken. Erneut tippen nimmt den heutigen Eintrag zurück."
       },
       "layout": {
         "engine": "layout-v1",
         "id": "habit",
         "title": "Habit Tracker",
         "author": "tillmii",
-        "release": "1.0.0",
-        "version": 1,
+        "release": "1.1.0",
+        "version": 2,
         "layout": [
           {
             "type": "text",
             "x": 64,
-            "y": 14,
+            "y": 7,
             "value": "HEUTE",
             "size": 1,
             "color": "accent",
@@ -111,7 +111,7 @@
           {
             "type": "text",
             "x": 64,
-            "y": 38,
+            "y": 23,
             "value": "{{settings.task}}",
             "size": 1,
             "color": "foreground",
@@ -120,38 +120,175 @@
           {
             "type": "circle",
             "x": 64,
-            "y": 88,
-            "radius": 29,
+            "y": 76,
+            "radius": 34,
+            "color": "accent",
+            "fill": false
+          },
+          {
+            "type": "circle",
+            "x": 64,
+            "y": 76,
+            "radius": 34,
+            "color": "accent",
+            "fill": true,
+            "visible": "{{state.done}}"
+          },
+          {
+            "type": "line",
+            "x": 45,
+            "y": 76,
+            "x2": 58,
+            "y2": 89,
+            "stroke": 9,
+            "color": "background",
+            "visible": "{{state.done}}"
+          },
+          {
+            "type": "line",
+            "x": 58,
+            "y": 89,
+            "x2": 83,
+            "y2": 63,
+            "stroke": 9,
+            "color": "background",
+            "visible": "{{state.done}}"
+          },
+          {
+            "type": "line",
+            "x": 8,
+            "y": 120,
+            "x2": 119,
+            "y2": 120,
+            "stroke": 1,
             "color": "accent"
           },
           {
-            "type": "line",
-            "x": 49,
-            "y": 88,
-            "x2": 60,
-            "y2": 99,
-            "visible": "{{state.done}}"
+            "type": "circle",
+            "x": 16,
+            "y": 144,
+            "radius": 8,
+            "color": "#ff763a",
+            "fill": true
           },
           {
             "type": "line",
-            "x": 60,
-            "y": 99,
-            "x2": 81,
-            "y2": 75,
-            "visible": "{{state.done}}"
+            "x": 12,
+            "y": 143,
+            "x2": 17,
+            "y2": 134,
+            "stroke": 5,
+            "color": "#ff763a"
           },
           {
-            "type": "text",
-            "x": 64,
-            "y": 136,
-            "value": "Zum Abhaken tippen",
-            "size": 1,
-            "color": "foreground",
-            "align": "center"
+            "type": "line",
+            "x": 17,
+            "y": 131,
+            "x2": 21,
+            "y2": 142,
+            "stroke": 3,
+            "color": "#ff763a"
+          },
+          {
+            "type": "line",
+            "x": 9,
+            "y": 144,
+            "x2": 9,
+            "y2": 138,
+            "stroke": 3,
+            "color": "#ff763a"
+          },
+          {
+            "type": "circle",
+            "x": 16,
+            "y": 147,
+            "radius": 4,
+            "color": "#ffcb53",
+            "fill": true
+          },
+          {
+            "type": "line",
+            "x": 15,
+            "y": 148,
+            "x2": 17,
+            "y2": 142,
+            "stroke": 3,
+            "color": "#ffcb53"
+          },
+          {
+            "type": "number",
+            "x": 43,
+            "y": 133,
+            "value": "{{state.streak}}",
+            "size": 2,
+            "align": "center",
+            "color": "foreground"
+          },
+          {
+            "type": "circle",
+            "x": 72,
+            "y": 137,
+            "radius": 4,
+            "color": "#ffcb53",
+            "fill": false
+          },
+          {
+            "type": "circle",
+            "x": 86,
+            "y": 137,
+            "radius": 4,
+            "color": "#ffcb53",
+            "fill": false
+          },
+          {
+            "type": "rect",
+            "x": 73,
+            "y": 132,
+            "width": 13,
+            "height": 7,
+            "color": "#ffcb53",
+            "fill": true
+          },
+          {
+            "type": "circle",
+            "x": 79,
+            "y": 138,
+            "radius": 6,
+            "color": "#ffcb53",
+            "fill": true
+          },
+          {
+            "type": "rect",
+            "x": 78,
+            "y": 143,
+            "width": 3,
+            "height": 6,
+            "color": "#ffcb53",
+            "fill": true
+          },
+          {
+            "type": "rect",
+            "x": 73,
+            "y": 149,
+            "width": 13,
+            "height": 3,
+            "color": "#ffcb53",
+            "fill": true
+          },
+          {
+            "type": "number",
+            "x": 106,
+            "y": 133,
+            "value": "{{state.best}}",
+            "size": 2,
+            "align": "center",
+            "color": "foreground"
           }
         ],
         "state": {
-          "done": 0
+          "done": 0,
+          "streak": 0,
+          "best": 0
         },
         "settings": [
           {
@@ -165,13 +302,8 @@
           "onClick": [
             {
               "type": "toggle",
-              "target": "done"
-            }
-          ],
-          "onNewDay": [
-            {
-              "type": "reset",
-              "target": "done"
+              "target": "done",
+              "daily": true
             }
           ]
         }
@@ -321,24 +453,24 @@
         "name": "Pixel Pet",
         "category": "Spiele & Unterhaltung",
         "color": "#ff94ad",
-        "description": "Tippe, um deine Pixelkatze schnurren zu lassen.",
+        "description": "Streichle deine Pixelkatze per Tipp. Sie schnurrt zwei Sekunden lang.",
         "tags": [
           "katze",
           "spiel"
         ],
         "engine": "layout-v1",
-        "minFirmware": "0.9.0",
-        "version": "1.0.0",
+        "minFirmware": "0.9.1",
+        "version": "1.1.0",
         "license": "MIT",
-        "changes": "Erste Veröffentlichung."
+        "changes": "Jeder Tipp startet die zwei Sekunden von vorn."
       },
       "layout": {
         "engine": "layout-v1",
         "id": "pixel-pet",
         "title": "Pixel Pet",
         "author": "tillmii",
-        "release": "1.0.0",
-        "version": 1,
+        "release": "1.1.0",
+        "version": 2,
         "layout": [
           {
             "type": "text",
@@ -457,8 +589,10 @@
         "actions": {
           "onClick": [
             {
-              "type": "toggle",
-              "target": "happy"
+              "type": "set",
+              "target": "happy",
+              "value": 1,
+              "pulseMs": 2000
             }
           ]
         }

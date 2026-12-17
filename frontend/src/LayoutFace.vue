@@ -1,6 +1,6 @@
 <script setup>
 import {computed,watch} from 'vue'
-import {resolve,runEvent} from './layout.js'
+import {resolve,syncDay,calendarDay} from './layout.js'
 const props=defineProps(['config','timezone','now','state','colors','selection'])
 const palette=computed(()=>props.colors||{background:'#0b0e13',foreground:'#ffffff',accent:'#63edc1',danger:'#ff8499'})
 const data=computed(()=>{
@@ -23,11 +23,18 @@ const data=computed(()=>{
     'wifi.rssi':-54,'wifi.connected':true,'weather.temperature':7.2,'weather.minimum':3.1,
     'weather.maximum':10.4,'weather.code':3}
 })
-watch(()=>data.value['date.formatted'],day=>{
-  if(!props.state)return
-  if(props.state.day&&props.state.day!==day)runEvent(props.config,props.state,'onNewDay')
-  props.state.day=day
+watch(()=>[props.state,calendarDay(props.now,props.timezone)],([state,day])=>{
+  if(state)syncDay(props.config,state,day)
 },{immediate:true})
+watch(()=>props.state?.expires,(expires,_,cleanup)=>{
+  const state=props.state
+  const timers=Object.entries(expires||{}).map(([k,end])=>setTimeout(()=>{
+    if(state.expires[k]!==end)return
+    state.vars[k]=props.config.definition.state[k]
+    delete state.expires[k]
+  },Math.max(0,end-Date.now())))
+  cleanup(()=>timers.forEach(clearTimeout))
+},{deep:true,immediate:true})
 const elements=computed(()=>props.config.definition.layout.map(e=>{
   const get=v=>resolve(v,props.config,props.state,data.value)
   const value=get(e.value),max=Number(get(e.max)),color=get(e.color)
@@ -42,7 +49,7 @@ const elements=computed(()=>props.config.definition.layout.map(e=>{
   <g v-for="(e,i) in elements" :key="i" :data-layer="selection!==undefined?i:undefined" :class="{picked:selection===i}" v-show="e.show" :stroke="e.ink" :fill="e.fill?e.ink:'none'">
     <text v-if="e.type==='text'||e.type==='number'" :x="e.x" :y="e.y+7*(e.size||1)" :fill="e.ink" stroke="none"
       :text-anchor="e.align==='center'?'middle':e.align==='right'?'end':'start'" font-family="monospace" :font-size="10*(e.size||1)">{{e.content}}</text>
-    <line v-else-if="e.type==='line'" :x1="e.x" :y1="e.y" :x2="e.x2" :y2="e.y2"/>
+    <line v-else-if="e.type==='line'" :x1="e.x" :y1="e.y" :x2="e.x2" :y2="e.y2" :stroke-width="e.stroke||1" stroke-linecap="round"/>
     <template v-else-if="e.type==='rect'||e.type==='progress'">
       <rect :x="e.x" :y="e.y" :width="e.width" :height="e.height"/>
       <rect v-if="e.type==='progress'" :fill="e.ink" stroke="none" :x="e.x" :y="e.y+(e.vertical?e.height*(1-e.ratio):0)"

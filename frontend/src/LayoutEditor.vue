@@ -221,7 +221,7 @@ function keypress(e){
       <div class="bar switches">
         <label><input type="checkbox" v-model="grid">Raster</label>
         <label><input type="checkbox" v-model="snap">Einrasten</label>
-        <button v-if="doc.actions?.onClick?.length" :disabled="!!warning" @click="runEvent(config,state,'onClick')">Klick simulieren</button>
+        <button v-if="doc.actions?.onClick?.length" :disabled="!!warning" @click="runEvent(config,state,'onClick',model.timezone)">Klick simulieren</button>
       </div>
       <p>Vorschau mit Beispieldaten · Pfeiltasten für 1 px, mit Umschalt für 8 px.</p>
     </section>
@@ -253,6 +253,11 @@ function keypress(e){
             <input type="number" v-model.number="el[key]" :placeholder="key==='size'?'1':'0'" :min="limits[key][1]" :max="limits[key][2]">
           </label>
         </div>
+        <label v-if="el.type==='line'">Linienstärke
+          <select :value="el.stroke||1" @change="el.stroke=Number($event.target.value)">
+            <option v-for="n in [1,3,5,7,9]" :key="n" :value="n">{{n}} px</option>
+          </select>
+        </label>
         <label v-if="['text','number'].includes(el.type)">Ausrichtung
           <select :value="el.align||'left'" @change="el.align=$event.target.value"><option value="left">Links</option><option value="center">Mitte</option><option value="right">Rechts</option></select>
         </label>

@@ -1,5 +1,6 @@
 // Host test. Compile with src and ArduinoJson/src on the include path.
 #include "ConfigSchema.h"
+#include "Habit.h"
 #include "Trial.h"
 #include "modules/WeatherData.h"
 #include <cassert>
@@ -14,6 +15,20 @@ IcoMod* ModuleSettings::Weather::create(JsonObjectConst) { return nullptr; }
 
 int main()
 {
+  Layout::Habit habit;
+  int today=Community::dayNumber(2028,2,28);
+  habit.toggle(today);
+  assert(habit.streak(today+1)==1 && habit.best==1);
+  habit.toggle(today+1);
+  habit.toggle(Community::dayNumber(2028,3,1));
+  assert(habit.series==3 && habit.best==3);
+  habit.toggle(today+2);
+  assert(habit.streak(today+2)==2 && habit.best==2);
+  assert(habit.streak(today+3)==0);
+  habit.toggle(today+3);
+  assert(habit.series==1 && habit.best==2);
+  habit.toggle(today+3);
+  assert(habit.series==0 && habit.best==2);
   StaticJsonDocument<ConfigSchema::capacity> doc;
   ConfigSchema::defaults(doc);
   auto valid = [&]() { return !doc.overflowed() && ConfigSchema::valid(doc.as<JsonObjectConst>()); };

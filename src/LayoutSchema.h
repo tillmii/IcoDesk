@@ -84,6 +84,9 @@ inline bool valid(JsonObjectConst def, JsonObjectConst values=JsonObjectConst())
     if ((strcmp(event,"onClick") && strcmp(event,"onNewDay")) || list.isNull() || list.size()>16) return false;
     for (JsonObjectConst a:list) {
       auto t=a["type"];
+      if(a.containsKey("daily") && (a["daily"]!=true || strcmp(event,"onClick") || t!="toggle" ||
+          a["target"]!="done" || !state.containsKey("streak") || !state.containsKey("best") || list.size()!=1)) return false;
+      if(a.containsKey("pulseMs") && (t!="set" || !integer(a["pulseMs"],100,60000))) return false;
       if (!key(a["target"]) || !state.containsKey(a["target"].as<const char*>()) ||
           (t!="toggle" && t!="reset" && !((t=="set" || t=="increment" || t=="decrement") && scalar(a["value"])))) return false;
     }
@@ -98,6 +101,7 @@ inline bool valid(JsonObjectConst def, JsonObjectConst values=JsonObjectConst())
           (e.containsKey("decimals") && !integer(e["decimals"],0,3)) ||
           (e.containsKey("align") && e["align"]!="left" && e["align"]!="right" && e["align"]!="center")) return false;
     } else if (t=="line") {
+      if (e.containsKey("stroke") && (!integer(e["stroke"],1,9) || e["stroke"].as<int>()%2==0)) return false;
       if (!integer(e["x2"],0,127) || !integer(e["y2"],0,159)) return false;
     } else if (t=="rect" || t=="progress") {
       if (!integer(e["width"],1,128) || !integer(e["height"],1,160)) return false;

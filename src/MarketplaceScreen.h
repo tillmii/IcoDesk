@@ -27,7 +27,7 @@ public:
   {
     cfg = entry["config"].as<JsonObjectConst>();
     const char* key=cfg["key"] | "";
-    if (!id[0] || strcmp(layoutKey,key) || strcmp(entry["moduleId"] | "", package)) layout.reset();
+    if (cfg.containsKey("definition") || !id[0] || strcmp(layoutKey,key) || strcmp(entry["moduleId"] | "", package)) layout.reset();
     strlcpy(layoutKey,key,sizeof(layoutKey));
     uint32_t next = 0;
     for (JsonObjectConst p : cfg["phases"].as<JsonArrayConst>())
@@ -41,7 +41,7 @@ public:
     strlcpy(package, entry["moduleId"] | "", sizeof(package));
   }
   void initialize() override {
-    if (cfg["engine"]=="layout-v1") return layout.enter(cfg);
+    if (cfg["engine"]=="layout-v1") return layout.enter(cfg,id);
     shown = -1;
     refresh();
   }

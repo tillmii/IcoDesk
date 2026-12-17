@@ -16,7 +16,7 @@ type, x (0–127), y (0–159) and optional color and visible fields.
 | type | Other fields |
 | --- | --- |
 | text, number | value, size (1–5), align (left, center or right), decimals (number only, 0–3) |
-| line | x2, y2 |
+| line | x2, y2, optional stroke (odd pixel width from 1 to 9) |
 | rect | width, height, optional fill boolean |
 | circle | radius (1–64), optional fill boolean |
 | progress | width, height, value, max, optional vertical boolean |
@@ -52,8 +52,17 @@ State is a map of initial integers. Actions onClick and onNewDay hold ordered
 lists of up to 16 operations per event. Use set, increment, decrement with
 a target and integer or token value, or toggle and reset with a target.
 Numbers are bounded to ±999999. The day change is checked when displayed.
-Each enabled instance keeps its own state in RAM. Rebooting, disabling or
+By default each enabled instance keeps its own state in RAM. Rebooting, disabling or
 removing a module resets its state. Backups preserve settings and templates.
+
+Firmware 0.9.1 adds two optional action fields. A set operation with
+`pulseMs` (100 to 60000) reverts to the initial value after the delay.
+Repeating the action restarts the delay. A sole onClick toggle of `done`
+with `daily: true` manages three counters named done, streak and best.
+Initialize all three to zero. A second tap undoes today's completion.
+The local calendar determines consecutive days after clock synchronization.
+Installed trackers save their history in NVS per instance across restarts.
+Trials and previews are temporary. Backups exclude this history.
 
 ## Limits and storage
 
