@@ -1,6 +1,8 @@
 // Host test. Compile with src and ArduinoJson/src on the include path.
 #include "ConfigSchema.h"
 #include "Habit.h"
+#include "HabitStore.h"
+#include <vector>
 #include "Trial.h"
 #include "modules/WeatherData.h"
 #include <cassert>
@@ -13,8 +15,47 @@ IcoMod* ModuleSettings::DateTime::create(JsonObjectConst) { return nullptr; }
 IcoMod* ModuleSettings::Network::create(JsonObjectConst) { return nullptr; }
 IcoMod* ModuleSettings::Weather::create(JsonObjectConst) { return nullptr; }
 
+struct MemoryPreferences {
+  std::vector<unsigned char> data;
+  bool fail=false;
+  bool begin(const char*,bool) { return true; }
+  bool isKey(const char*) { return !data.empty(); }
+  size_t getBytes(const char*,void* dst,size_t n) {
+    if (n!=data.size()) return 0;
+    memcpy(dst,data.data(),n);
+    return n;
+  }
+  size_t putBytes(const char*,const void* src,size_t n) {
+    if (!fail) {
+      data.resize(n);
+      memcpy(data.data(),src,n);
+    }
+    return n;
+  }
+};
+
 int main()
 {
+  {
+    MemoryPreferences store;
+    DynamicJsonDocument config(1024);
+    assert(!deserializeJson(config,R"({"modules":[{"name":"m-a","moduleId":"layout"},{"name":"m-b","moduleId":"layout"}]})"));
+    auto root=config.as<JsonObjectConst>();
+    Layout::Habit first,second,restored;
+    first.toggle(100);
+    first.toggle(101);
+    second.toggle(101);
+    assert(Layout::habitRecord(store,"m-a",first,true,root));
+    assert(Layout::habitRecord(store,"m-b",second,true,root));
+    assert(Layout::habitRecord(store,"m-a",restored,false,root));
+    assert(restored.last==101 && restored.streak(101)==2 && restored.best==2);
+    restored.toggle(101);
+    assert(restored.best==1);
+    store.fail=true;
+    assert(!Layout::habitRecord(store,"m-a",restored,true,root));
+    assert(Layout::habitRecord(store,"m-a",restored,false,root) && restored.best==2);
+    assert(Layout::habitRecord(store,"m-b",restored,false,root) && restored.best==1);
+  }
   Layout::Habit habit;
   int today=Community::dayNumber(2028,2,28);
   habit.toggle(today);

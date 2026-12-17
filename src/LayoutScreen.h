@@ -31,6 +31,7 @@ class Screen {
   int day=0;
   Habit habit;
   bool daily=false;
+  bool habitError=false;
   const char* owner=nullptr;
   uint32_t expires[16]={};
   void syncHabit() {
@@ -114,9 +115,16 @@ class Screen {
       if (i<0) continue;
       if (daily && a["daily"]==true) {
         if (synced) {
-          habit.toggle(day);
+          Habit next=habit;
+          if (owner && habitError && !habitRecord(owner,next,false)) continue;
+          next.toggle(day);
+          habitError=owner && !habitRecord(owner,next,true);
+          if (habitError) {
+            Serial.println("Habit: save failed");
+            continue;
+          }
+          habit=next;
           syncHabit();
-          if (owner && !habitRecord(owner,habit,true)) Serial.println("Habit: save failed");
         }
         continue;
       }
@@ -231,7 +239,7 @@ public:
       memset(expires,0,sizeof(expires));
       for(JsonObjectConst a:def["actions"]["onClick"].as<JsonArrayConst>())
         if(a["daily"]==true) daily=true;
-      if(daily && owner) habitRecord(owner,habit,false);
+      habitError=daily && owner && !habitRecord(owner,habit,false);
       int i=0;
       for (auto p:def["state"].as<JsonObjectConst>()) state[i++]=p.value().as<int>();
       initialized=true;
@@ -244,7 +252,9 @@ public:
     if (def.isNull() || (!dirty && millis()-checked<100)) return;
     checked=millis();
     time_t now=time(nullptr);
-    synced=TimeService::ready(now);
+    const bool ready=TimeService::ready(now);
+    if (daily && ready!=synced) dirty=true;
+    synced=ready;
     if (synced) {
       localtime_r(&now,&clock);
       int today=Community::dayNumber(clock.tm_year+1900,clock.tm_mon+1,clock.tm_mday);
@@ -280,6 +290,10 @@ public:
     tft.setTextWrap(false);
     tft.fillScreen(colors[0]);
     for (JsonObjectConst e:elements) draw(e);
+    if (daily && (habitError || !synced)) {
+      tft.fillRect(0,0,128,24,colors[0]);
+      line(habitError?"Speicherfehler":"Warte auf Uhr",8,1,habitError?3:2);
+    }
     tft.setTextWrap(true);
   }
 };

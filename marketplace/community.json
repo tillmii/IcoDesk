@@ -87,22 +87,22 @@
         ],
         "engine": "layout-v1",
         "minFirmware": "0.9.1",
-        "version": "1.2.0",
+        "version": "1.3.0",
         "license": "MIT",
-        "changes": "Flamme und Pokal stehen oben in der Akzentfarbe. Mehr Platz für das Tagesziel und den Haken."
+        "changes": "Kleine, gespiegelte Tageswerte oben. Mehr Platz für dein Ziel und den Haken."
       },
       "layout": {
         "engine": "layout-v1",
         "id": "habit",
         "title": "Habit Tracker",
         "author": "tillmii",
-        "release": "1.2.0",
-        "version": 3,
+        "release": "1.3.0",
+        "version": 4,
         "layout": [
           {
             "type": "text",
             "x": 64,
-            "y": 11,
+            "y": 32,
             "value": "HEUTE",
             "size": 1,
             "color": "accent",
@@ -111,7 +111,7 @@
           {
             "type": "text",
             "x": 64,
-            "y": 57,
+            "y": 47,
             "value": "{{settings.task}}",
             "size": 1,
             "color": "foreground",
@@ -120,16 +120,16 @@
           {
             "type": "circle",
             "x": 64,
-            "y": 113,
-            "radius": 34,
+            "y": 107,
+            "radius": 36,
             "color": "accent",
             "fill": false
           },
           {
             "type": "circle",
             "x": 64,
-            "y": 113,
-            "radius": 34,
+            "y": 107,
+            "radius": 36,
             "color": "accent",
             "fill": true,
             "visible": "{{state.done}}"
@@ -137,9 +137,9 @@
           {
             "type": "line",
             "x": 45,
-            "y": 113,
+            "y": 107,
             "x2": 58,
-            "y2": 126,
+            "y2": 120,
             "stroke": 9,
             "color": "background",
             "visible": "{{state.done}}"
@@ -147,133 +147,122 @@
           {
             "type": "line",
             "x": 58,
-            "y": 126,
+            "y": 120,
             "x2": 83,
-            "y2": 100,
+            "y2": 94,
             "stroke": 9,
             "color": "background",
             "visible": "{{state.done}}"
           },
           {
             "type": "circle",
-            "x": 14,
-            "y": 20,
-            "radius": 8,
+            "x": 11,
+            "y": 14,
             "color": "accent",
+            "radius": 4,
             "fill": true
           },
           {
             "type": "line",
             "x": 10,
-            "y": 19,
-            "x2": 15,
-            "y2": 10,
-            "stroke": 5,
-            "color": "accent"
+            "y": 13,
+            "color": "accent",
+            "x2": 12,
+            "y2": 7,
+            "stroke": 3
           },
           {
             "type": "line",
-            "x": 15,
-            "y": 7,
-            "x2": 19,
-            "y2": 18,
-            "stroke": 3,
-            "color": "accent"
-          },
-          {
-            "type": "line",
-            "x": 7,
-            "y": 20,
+            "x": 8,
+            "y": 14,
+            "color": "accent",
             "x2": 7,
-            "y2": 14,
-            "stroke": 3,
-            "color": "accent"
+            "y2": 10
           },
           {
             "type": "circle",
-            "x": 14,
-            "y": 23,
-            "radius": 4,
+            "x": 11,
+            "y": 15,
             "color": "background",
+            "radius": 2,
             "fill": true
           },
           {
             "type": "line",
-            "x": 13,
-            "y": 24,
-            "x2": 15,
-            "y2": 18,
-            "stroke": 3,
-            "color": "background"
+            "x": 11,
+            "y": 15,
+            "color": "background",
+            "x2": 12,
+            "y2": 12
           },
           {
-            "type": "number",
-            "x": 6,
-            "y": 33,
+            "type": "text",
+            "x": 20,
+            "y": 10,
+            "color": "foreground",
             "value": "{{state.streak}}",
-            "size": 2,
-            "align": "left",
-            "color": "foreground"
+            "size": 1,
+            "align": "left"
           },
           {
             "type": "circle",
-            "x": 106,
-            "y": 13,
-            "radius": 4,
+            "x": 112,
+            "y": 10,
             "color": "accent",
+            "radius": 2,
             "fill": false
           },
           {
             "type": "circle",
             "x": 120,
-            "y": 13,
-            "radius": 4,
+            "y": 10,
             "color": "accent",
+            "radius": 2,
             "fill": false
           },
           {
             "type": "rect",
-            "x": 107,
-            "y": 8,
-            "width": 13,
-            "height": 7,
+            "x": 113,
+            "y": 7,
             "color": "accent",
+            "width": 7,
+            "height": 5,
             "fill": true
           },
           {
             "type": "circle",
-            "x": 113,
+            "x": 116,
+            "y": 11,
+            "color": "accent",
+            "radius": 3,
+            "fill": true
+          },
+          {
+            "type": "rect",
+            "x": 116,
             "y": 14,
-            "radius": 6,
             "color": "accent",
-            "fill": true
-          },
-          {
-            "type": "rect",
-            "x": 112,
-            "y": 19,
-            "width": 3,
-            "height": 6,
-            "color": "accent",
-            "fill": true
-          },
-          {
-            "type": "rect",
-            "x": 107,
-            "y": 25,
-            "width": 13,
+            "width": 1,
             "height": 3,
-            "color": "accent",
             "fill": true
           },
           {
-            "type": "number",
-            "x": 122,
-            "y": 33,
+            "type": "rect",
+            "x": 113,
+            "y": 17,
+            "color": "accent",
+            "width": 7,
+            "height": 1,
+            "fill": true
+          },
+          {
+            "type": "text",
+            "x": 107,
+            "y": 10,
+            "color": "foreground",
             "value": "{{state.best}}",
-            "size": 2,
-            "align": "right",
-            "color": "foreground"
+            "size": 1,
+            "align": "right"
           }
         ],
         "state": {

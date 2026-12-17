@@ -8,12 +8,13 @@ const config=id=>list.find(p=>p.config.definition.id===id).config
 
 test('habit icons follow the accent in opposite corners without a divider',()=>{
   const {layout}=config('habit').definition
-  for(const x of [14,113]){
+  for(const x of [11,116]){
     assert(layout.some(e=>e.type==='circle'&&e.x===x&&e.y<30&&e.color==='accent'))
   }
   assert(!layout.some(e=>e.type==='line'&&e.y===e.y2))
   assert(layout.every(e=>!e.color.startsWith('#')))
-  assert(layout.filter(e=>e.type==='number').every(e=>e.y<40))
+  const counters=layout.filter(e=>['{{state.streak}}','{{state.best}}'].includes(e.value))
+  assert.deepEqual(counters.map(e=>[e.x,e.y,e.size,e.align]),[[20,10,1,'left'],[107,10,1,'right']])
 })
 
 test('local days across DST, undo and missed days',()=>{
