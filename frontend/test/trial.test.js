@@ -54,6 +54,25 @@ test('closing during startup cancels queued edits',async()=>{
   assert.deepEqual(actions,['start','stop'])
 })
 
+test('a rejected position keeps the lease and clears the warning after the next edit',async()=>{
+  const actions=[],messages=[]
+  const session=trialSession({},assert.fail,async(url,options)=>{
+    actions.push(JSON.parse(options.body).action)
+    return actions.length===2?{ok:false,status:400}:{ok:true}
+  },message=>messages.push(message))
+  const entry=trialEntry(packages[0])
+  try{
+    await session.start(entry)
+    for(let i=0;i<2;i++){
+      session.change(entry)
+      await new Promise(resolve=>setTimeout(resolve,300))
+    }
+  }finally{await session.stop()}
+  assert.deepEqual(actions,['start','change','change','stop'])
+  assert.match(messages[0],/abgelehnt/)
+  assert.equal(messages[1],'')
+})
+
 test('rapid edits send just the last position after a pause',async()=>{
   const calls=[]
   const session=trialSession({},assert.fail,async(url,options)=>{

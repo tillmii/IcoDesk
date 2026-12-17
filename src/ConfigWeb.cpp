@@ -45,7 +45,7 @@ void systemStatus()
   static const uint32_t imageSize = ESP.getSketchSize();
   const auto* app = esp_ota_get_running_partition();
   StaticJsonDocument<768> stats;
-  stats["version"] = "0.9.6";
+  stats["version"] = "0.9.7";
   stats["target"] = firmwareTarget;
   stats["address"] = app ? app->address : 0;
   stats["build"] = __DATE__ " " __TIME__;
@@ -287,11 +287,24 @@ void begin()
   server.on("/api/trial", HTTP_POST, [] {
     if (int status = authError()) return reply(status, "{}");
     const String& body = server.arg("plain");
-    if (body.length() > Trial::capacity) return reply(413, "{}");
-    DynamicJsonDocument doc(body.length()<512 ? 2048 : Trial::capacity);
+    if (body.length() > Trial::capacity) return reply(413, R"({"error":"size"})");
+    DynamicJsonDocument doc(0);
+    // The previous frame's document stays alive until the new draft validates.
+    size_t budget = std::min<size_t>(Trial::capacity, 512 + 2 * body.length());
+    for (;;) {
+      doc = DynamicJsonDocument(budget);
+      if (!doc.capacity()) return reply(503, R"({"error":"allocation"})");
+      auto error = deserializeJson(doc, body);
+      if (!error) break;
+      if (error != DeserializationError::NoMemory) return reply(400, R"({"error":"json"})");
+      if (budget == Trial::capacity) return reply(413, R"({"error":"complexity"})");
+      doc = DynamicJsonDocument(0);
+      budget = std::min<size_t>(Trial::capacity, budget * 2);
+    }
+    doc.shrinkToFit(); // May relocate strings. Extract request references afterwards.
     Trial::Request request{};
-    if (deserializeJson(doc, body) || !Trial::parse(doc.as<JsonObjectConst>(), request))
-      return reply(400, "{}");
+    if (!Trial::parse(doc.as<JsonObjectConst>(), request))
+      return reply(400, R"({"error":"schema"})");
     request.document=&doc;
     reply(ModuleManager::submitTrial(request), "{}");
   });

@@ -178,7 +178,7 @@ watch([tab,live,visible,editorDraft],()=>{
     if(tab.value!=='Editor')editorDraft.value=null
     return
   }
-  if(!previewError.value)refreshEditor()
+  if(!previewError.value||inline.value)refreshEditor()
 })
 function personalize(pkg){
   editorDraft.value=pkg
@@ -209,10 +209,14 @@ function beginTrial(pkg,preview=false){
     const previous=released
     const current=trialSession(authHeaders(),message=>{
       if(session!==current)return
-      if(tab.value==='Editor')previewError.value=message
+      if(inline.value)previewError.value=message
+      else notify(message)
       endTrial()
-      notify(message)
-    },async(...args)=>{await previous;return fetch(...args)})
+    },async(...args)=>{await previous;return fetch(...args)},message=>{
+      if(session!==current)return
+      if(inline.value)previewError.value=message
+      else if(message)notify(message)
+    })
     session=current
     current.start(trial.value).then(()=>{if(session===current)trialReady.value=true})
   }
@@ -601,6 +605,6 @@ watch(tab,()=>{expanded.value='';previewError.value=''},{flush:'sync'})
     </div>
   </form>
 </dialog>
-<div v-if="message" role="status">{{message}}</div>
+<div v-if="message" class="toast" role="status">{{message}}</div>
 </div>
 </template>
