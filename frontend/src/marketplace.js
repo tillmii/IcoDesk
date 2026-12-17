@@ -16,12 +16,16 @@ export const packages=[
   ['coffee','Kaffeetimer','Fokus','#e7b895','Vier Minuten Ziehzeit und eine kurze Phase zum Servieren.',interval('Kaffee',['Ziehen',240],['Servieren',30])],
   ['stopwatch','Stoppuhr','Sport','#f7a4cd','Miss die verstrichene Zeit, auch während andere Module sichtbar sind.',{engine:'stopwatch-v1',title:'Stoppuhr'}]
 ].map(([id,title,category,color,description,config])=>({id,title,category,color,description,config}))
+export const extras=[
+  {id:'life',title:'Life Counter',category:'Zeit',color:'#b8a5ff',description:'Zähle die Tage seit deinem persönlichen Startdatum.',config:{engine:'countdown-v1',title:'Life Counter',date:'2000-01-01'}},
+  {id:'focus',title:'Focus Timer',category:'Fokus',color:'#7aecd1',description:'15 Minuten Fokus und eine Minute zum Durchatmen.',config:interval('Focus Timer',['Fokus',900],['Pause',60])}
+]
 const custom={id:'custom',title:'Intervalltimer',description:'Eigene Intervallfolge',config:{engine:'interval-v1'}}
 export function definition(m){
   if(m.moduleId==='layout')return {id:'layout',title:m.config.definition?.title||'Layout',description:'Display-Layout',config:{engine:'layout-v1'}}
   if(onlineId(m.moduleId))return {...custom,id:m.moduleId,title:'GitHub · '+m.moduleId.slice(4)}
   if(m.name==='Community')return packages.slice(0,2).find(p=>p.title===m.config?.title)||custom
-  return packages.find(p=>p.id===m.moduleId)||(m.moduleId==='custom'?custom:null)
+  return [...packages,...extras].find(p=>p.id===m.moduleId)||(m.moduleId==='custom'?custom:null)
 }
 export const dynamic=m=>typeof m?.name==='string'&&(m.name==='Community'||m.name.startsWith('m-'))
 export function validInstance(m){

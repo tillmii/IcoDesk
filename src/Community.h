@@ -72,14 +72,14 @@ inline bool validEntry(JsonObjectConst entry, bool trial=false)
   }
   if (pkg == "stopwatch") return cfg.size() == 2 && engine == "stopwatch-v1";
   if (cfg.size() != 3) return false;
-  if (pkg == "countdown") return engine == "countdown-v1" &&
+  if (pkg == "countdown" || pkg == "life") return engine == "countdown-v1" &&
       label(cfg["date"],10) && targetDay(cfg["date"].as<const char*>());
   if (pkg == "water") return engine == "reminder-v1" && cfg["minutes"].is<int>() &&
       cfg["minutes"] >= 1 && cfg["minutes"] <= 1440;
   if (pkg == "world") return engine == "world-v1" && cfg["offset"].is<int>() &&
       cfg["offset"].as<int>() >= -720 && cfg["offset"].as<int>() <= 840;
   return (pkg == "pomodoro" || pkg == "breath" || pkg == "training" ||
-          pkg == "coffee" || pkg == "custom") && valid(cfg);
+          pkg == "coffee" || pkg == "focus" || pkg == "custom") && valid(cfg);
 }
 struct Timer {
   uint64_t started = 0, accumulated = 0;

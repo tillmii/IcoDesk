@@ -125,6 +125,15 @@ int main()
     layout["layout"][0]["type"]="script";
     assert(!Layout::valid(root));
   }
+  {
+    std::ifstream file("marketplace/community.json");
+    DynamicJsonDocument catalog(512*1024);
+    assert(file && !deserializeJson(catalog,file));
+    for(JsonObjectConst item:catalog["modules"].as<JsonArrayConst>()) {
+      DynamicJsonDocument layout(Layout::pool);
+      assert(layout.set(item["layout"]) && Layout::valid(layout.as<JsonObjectConst>()));
+    }
+  }
   Trial::Request request{};
   Trial::Lease lease;
   assert(!deserializeJson(doc, R"({"action":"start","id":"0123456789abcdef0123456789abcdef","entry":{"name":"m-trial","enabled":true,"moduleId":"world","config":{"engine":"world-v1","title":"Tokyo","offset":540}}})"));

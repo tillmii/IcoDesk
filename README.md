@@ -1,5 +1,9 @@
 # IcoDesk
 
+## Community marketplace
+
+[Create, share and review display modules](marketplace/COMMUNITY.md) with the visual editor.
+
 ## Local web interface
 
 Under Design, the web interface follows the case, ring and display accent

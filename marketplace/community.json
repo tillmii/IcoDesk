@@ -1,0 +1,468 @@
+{
+  "schema": 1,
+  "modules": [
+    {
+      "manifest": {
+        "id": "tillmii/binary-clock",
+        "name": "Binary Clock",
+        "category": "Uhren & Kalender",
+        "color": "#78cbff",
+        "description": "Stunden, Minuten und Sekunden in sechs Bits. Die digitale Uhr hilft beim Umrechnen.",
+        "tags": [
+          "binär",
+          "zeit"
+        ],
+        "engine": "layout-v1",
+        "minFirmware": "0.9.0",
+        "version": "1.0.0",
+        "license": "MIT",
+        "changes": "Erste Veröffentlichung."
+      },
+      "layout": {
+        "engine": "layout-v1",
+        "id": "binary-clock",
+        "title": "Binary Clock",
+        "author": "tillmii",
+        "release": "1.0.0",
+        "version": 1,
+        "layout": [
+          {
+            "type": "text",
+            "x": 64,
+            "y": 10,
+            "value": "BINARY",
+            "size": 1,
+            "color": "accent",
+            "align": "center"
+          },
+          {
+            "type": "text",
+            "x": 64,
+            "y": 36,
+            "value": "{{time.binaryHour}}",
+            "size": 2,
+            "color": "foreground",
+            "align": "center"
+          },
+          {
+            "type": "text",
+            "x": 64,
+            "y": 66,
+            "value": "{{time.binaryMinute}}",
+            "size": 2,
+            "color": "foreground",
+            "align": "center"
+          },
+          {
+            "type": "text",
+            "x": 64,
+            "y": 96,
+            "value": "{{time.binarySecond}}",
+            "size": 2,
+            "color": "accent",
+            "align": "center"
+          },
+          {
+            "type": "text",
+            "x": 64,
+            "y": 137,
+            "value": "{{time.clock}}",
+            "size": 1,
+            "color": "foreground",
+            "align": "center"
+          }
+        ]
+      }
+    },
+    {
+      "manifest": {
+        "id": "tillmii/habit",
+        "name": "Habit Tracker",
+        "category": "Gesundheit",
+        "color": "#79ecc2",
+        "description": "Tippe, wenn du dein Tagesziel erreicht hast. Ein weiterer Tipp hebt den Haken auf. Startet täglich neu.",
+        "tags": [
+          "routine",
+          "ziel"
+        ],
+        "engine": "layout-v1",
+        "minFirmware": "0.9.0",
+        "version": "1.0.0",
+        "license": "MIT",
+        "changes": "Erste Veröffentlichung."
+      },
+      "layout": {
+        "engine": "layout-v1",
+        "id": "habit",
+        "title": "Habit Tracker",
+        "author": "tillmii",
+        "release": "1.0.0",
+        "version": 1,
+        "layout": [
+          {
+            "type": "text",
+            "x": 64,
+            "y": 14,
+            "value": "HEUTE",
+            "size": 1,
+            "color": "accent",
+            "align": "center"
+          },
+          {
+            "type": "text",
+            "x": 64,
+            "y": 38,
+            "value": "{{settings.task}}",
+            "size": 1,
+            "color": "foreground",
+            "align": "center"
+          },
+          {
+            "type": "circle",
+            "x": 64,
+            "y": 88,
+            "radius": 29,
+            "color": "accent"
+          },
+          {
+            "type": "line",
+            "x": 49,
+            "y": 88,
+            "x2": 60,
+            "y2": 99,
+            "visible": "{{state.done}}"
+          },
+          {
+            "type": "line",
+            "x": 60,
+            "y": 99,
+            "x2": 81,
+            "y2": 75,
+            "visible": "{{state.done}}"
+          },
+          {
+            "type": "text",
+            "x": 64,
+            "y": 136,
+            "value": "Zum Abhaken tippen",
+            "size": 1,
+            "color": "foreground",
+            "align": "center"
+          }
+        ],
+        "state": {
+          "done": 0
+        },
+        "settings": [
+          {
+            "key": "task",
+            "type": "text",
+            "label": "Tagesziel",
+            "default": "Spaziergang"
+          }
+        ],
+        "actions": {
+          "onClick": [
+            {
+              "type": "toggle",
+              "target": "done"
+            }
+          ],
+          "onNewDay": [
+            {
+              "type": "reset",
+              "target": "done"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "manifest": {
+        "id": "tillmii/word-clock",
+        "name": "Word Clock",
+        "category": "Uhren & Kalender",
+        "color": "#e1acff",
+        "description": "Die Uhrzeit in Worten, in Fünf-Minuten-Schritten.",
+        "tags": [
+          "zeit",
+          "worte"
+        ],
+        "engine": "layout-v1",
+        "minFirmware": "0.9.0",
+        "version": "1.0.0",
+        "license": "MIT",
+        "changes": "Erste Veröffentlichung."
+      },
+      "layout": {
+        "engine": "layout-v1",
+        "id": "word-clock",
+        "title": "Word Clock",
+        "author": "tillmii",
+        "release": "1.0.0",
+        "version": 1,
+        "layout": [
+          {
+            "type": "text",
+            "x": 64,
+            "y": 18,
+            "value": "ES IST",
+            "size": 1,
+            "color": "accent",
+            "align": "center"
+          },
+          {
+            "type": "text",
+            "x": 64,
+            "y": 53,
+            "value": "{{time.wordMinute}}",
+            "size": 1,
+            "color": "foreground",
+            "align": "center"
+          },
+          {
+            "type": "text",
+            "x": 64,
+            "y": 76,
+            "value": "{{time.wordHour}}",
+            "size": 2,
+            "color": "accent",
+            "align": "center"
+          },
+          {
+            "type": "text",
+            "x": 64,
+            "y": 132,
+            "value": "{{time.clock}}",
+            "size": 1,
+            "color": "foreground",
+            "align": "center"
+          }
+        ]
+      }
+    },
+    {
+      "manifest": {
+        "id": "tillmii/year",
+        "name": "Year Progress",
+        "category": "Uhren & Kalender",
+        "color": "#ffb970",
+        "description": "Der Anteil abgeschlossener Tage im Jahr, auch in Schaltjahren.",
+        "tags": [
+          "jahr",
+          "fortschritt"
+        ],
+        "engine": "layout-v1",
+        "minFirmware": "0.9.0",
+        "version": "1.0.0",
+        "license": "MIT",
+        "changes": "Erste Veröffentlichung."
+      },
+      "layout": {
+        "engine": "layout-v1",
+        "id": "year",
+        "title": "Year Progress",
+        "author": "tillmii",
+        "release": "1.0.0",
+        "version": 1,
+        "layout": [
+          {
+            "type": "text",
+            "x": 64,
+            "y": 22,
+            "value": "DIESES JAHR",
+            "size": 1,
+            "color": "accent",
+            "align": "center"
+          },
+          {
+            "type": "text",
+            "x": 64,
+            "y": 52,
+            "value": "{{date.yearProgress}}",
+            "size": 3,
+            "color": "foreground",
+            "align": "center"
+          },
+          {
+            "type": "text",
+            "x": 64,
+            "y": 82,
+            "value": "Prozent",
+            "size": 1,
+            "color": "foreground",
+            "align": "center"
+          },
+          {
+            "type": "progress",
+            "x": 12,
+            "y": 103,
+            "width": 104,
+            "height": 8,
+            "value": "{{date.yearProgress}}",
+            "max": 100,
+            "color": "accent"
+          },
+          {
+            "type": "text",
+            "x": 64,
+            "y": 135,
+            "value": "{{date.formatted}}",
+            "size": 1,
+            "color": "foreground",
+            "align": "center"
+          }
+        ]
+      }
+    },
+    {
+      "manifest": {
+        "id": "tillmii/pixel-pet",
+        "name": "Pixel Pet",
+        "category": "Spiele & Unterhaltung",
+        "color": "#ff94ad",
+        "description": "Tippe, um deine Pixelkatze schnurren zu lassen.",
+        "tags": [
+          "katze",
+          "spiel"
+        ],
+        "engine": "layout-v1",
+        "minFirmware": "0.9.0",
+        "version": "1.0.0",
+        "license": "MIT",
+        "changes": "Erste Veröffentlichung."
+      },
+      "layout": {
+        "engine": "layout-v1",
+        "id": "pixel-pet",
+        "title": "Pixel Pet",
+        "author": "tillmii",
+        "release": "1.0.0",
+        "version": 1,
+        "layout": [
+          {
+            "type": "text",
+            "x": 64,
+            "y": 14,
+            "value": "{{settings.name}}",
+            "size": 1,
+            "color": "accent",
+            "align": "center"
+          },
+          {
+            "type": "rect",
+            "x": 28,
+            "y": 53,
+            "width": 72,
+            "height": 48,
+            "fill": true,
+            "color": "accent"
+          },
+          {
+            "type": "rect",
+            "x": 28,
+            "y": 39,
+            "width": 14,
+            "height": 14,
+            "fill": true,
+            "color": "accent"
+          },
+          {
+            "type": "rect",
+            "x": 86,
+            "y": 39,
+            "width": 14,
+            "height": 14,
+            "fill": true,
+            "color": "accent"
+          },
+          {
+            "type": "rect",
+            "x": 41,
+            "y": 68,
+            "width": 8,
+            "height": 10,
+            "fill": true,
+            "color": "background"
+          },
+          {
+            "type": "rect",
+            "x": 79,
+            "y": 68,
+            "width": 8,
+            "height": 10,
+            "fill": true,
+            "color": "background"
+          },
+          {
+            "type": "rect",
+            "x": 60,
+            "y": 82,
+            "width": 8,
+            "height": 5,
+            "fill": true,
+            "color": "background"
+          },
+          {
+            "type": "rect",
+            "x": 41,
+            "y": 68,
+            "width": 8,
+            "height": 8,
+            "fill": true,
+            "color": "accent",
+            "visible": "{{state.happy}}"
+          },
+          {
+            "type": "rect",
+            "x": 79,
+            "y": 68,
+            "width": 8,
+            "height": 8,
+            "fill": true,
+            "color": "accent",
+            "visible": "{{state.happy}}"
+          },
+          {
+            "type": "text",
+            "x": 64,
+            "y": 117,
+            "value": "Schnurrr!",
+            "size": 1,
+            "color": "foreground",
+            "align": "center",
+            "visible": "{{state.happy}}"
+          },
+          {
+            "type": "text",
+            "x": 64,
+            "y": 140,
+            "value": "Streicheln: tippen",
+            "size": 1,
+            "color": "accent",
+            "align": "center"
+          }
+        ],
+        "settings": [
+          {
+            "key": "name",
+            "label": "Name",
+            "type": "text",
+            "default": "MILO"
+          }
+        ],
+        "state": {
+          "happy": 0
+        },
+        "actions": {
+          "onClick": [
+            {
+              "type": "toggle",
+              "target": "happy"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

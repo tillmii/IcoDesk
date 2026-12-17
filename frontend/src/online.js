@@ -23,7 +23,10 @@ export function parseCatalog(raw){
 }
 
 export async function fetchCatalog(request=fetch){
-  const res=await request(source,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',
+  return parseCatalog(await fetchText(source,maxBytes,request))
+}
+export async function fetchText(url,maxBytes,request=fetch){
+  const res=await request(url,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',
     redirect:'error',signal:AbortSignal.timeout(8000)})
   if(!res.ok)throw Error('GitHub nicht erreichbar')
   const reader=res.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true})
@@ -35,7 +38,7 @@ export async function fetchCatalog(request=fetch){
     if(bytes>maxBytes){await reader.cancel();throw Error('Katalog zu groß')}
     raw+=decoder.decode(value,{stream:true})
   }
-  return parseCatalog(raw+decoder.decode())
+  return raw+decoder.decode()
 }
 
 export function canUpdate(m,p){

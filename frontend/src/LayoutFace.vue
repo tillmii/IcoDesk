@@ -7,7 +7,15 @@ const data=computed(()=>{
   const date=new Date(props.now)
   const timeZone=props.timezone==='UTC0'?'UTC':'Europe/Berlin'
   const [h,m,s]=date.toLocaleTimeString('de-DE',{timeZone,hour12:false}).split(':')
-  return {'time.hour':h,'time.minute':m,'time.second':s,'time.clock':h+':'+m,
+  const binary=n=>Number(n).toString(2).padStart(6,'0')
+  const year=Number(date.toLocaleDateString('de-DE',{timeZone,year:'numeric'}))
+  const day=Date.parse(date.toLocaleDateString('sv-SE',{timeZone}))
+  const words=['zwoelf','eins','zwei','drei','vier','fuenf','sechs','sieben','acht','neun','zehn','elf']
+  return {'time.binaryHour':binary(h),'time.binaryMinute':binary(m),'time.binarySecond':binary(s),
+    'time.wordHour':words[(Number(h)+(m>=25?1:0))%12],
+    'time.wordMinute':['Punkt','fuenf nach','zehn nach','Viertel nach','zwanzig nach','fuenf vor halb','halb','fuenf nach halb','zwanzig vor','Viertel vor','zehn vor','fuenf vor'][Math.floor(m/5)],
+    'date.yearProgress':Math.floor(100*(day-Date.UTC(year,0,1))/(Date.UTC(year+1,0,1)-Date.UTC(year,0,1))),
+    'time.hour':h,'time.minute':m,'time.second':s,'time.clock':h+':'+m,
     'date.weekday':date.toLocaleDateString('de-DE',{timeZone,weekday:'long'}),
     'date.formatted':date.toLocaleDateString('de-DE',{timeZone,day:'2-digit',month:'2-digit',year:'numeric'}),
     'date.dayProgress':Math.floor((Number(h)*60+Number(m))*100/1440),

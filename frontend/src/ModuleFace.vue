@@ -13,6 +13,7 @@ const face=computed(()=>{
   let t=Math.max(0,Math.floor(((s?.elapsed||0)+(s?.started?now.value-s.started:0))/1000))
   const action=s?.started?'Pause':'Start'
   if(c.engine==='world-v1'){
+    if(!Number.isInteger(c.offset))return ['Ortszeit','--:--','UTC']
     const n=Math.abs(c.offset)
     return ['Ortszeit',new Date(now.value+c.offset*60000).toISOString().slice(11,16),'UTC'+(c.offset<0?'−':'+')+pad(Math.floor(n/60))+':'+pad(n%60)]
   }

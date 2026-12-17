@@ -5,7 +5,7 @@ const key=k=>typeof k==='string'&&/^[a-zA-Z0-9_]{1,20}$/.test(k)&&!['constructor
 const scalar=v=>integer(v)||text(v,64)||typeof v==='boolean'
 const size=v=>new TextEncoder().encode(JSON.stringify(v)).length
 
-function field(f,v){
+export function field(f,v){
   switch(f.type){
     case 'checkbox':return typeof v==='boolean'
     case 'number':return integer(f.min)&&integer(f.max)&&integer(v,f.min,f.max)

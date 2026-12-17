@@ -2,6 +2,8 @@ import {validLayout} from './layout.js'
 
 export const types={text:'Text',number:'Zahl',line:'Linie',rect:'Rechteck',circle:'Kreis',progress:'Balken',ring:'Ring'}
 export const variables={
+  'time.binaryHour':'Stunde (binär)','time.binaryMinute':'Minute (binär)','time.binarySecond':'Sekunde (binär)',
+  'time.wordHour':'Stunde in Worten','time.wordMinute':'Minuten in Worten','date.yearProgress':'Jahresfortschritt',
   'time.clock':'Uhrzeit','time.hour':'Stunde','time.minute':'Minute','time.second':'Sekunde',
   'date.formatted':'Datum','date.weekday':'Wochentag','date.dayProgress':'Tagesfortschritt',
   'system.freeHeap':'Freier RAM','system.uptime':'Laufzeit','wifi.connected':'WLAN verbunden','wifi.rssi':'WLAN-Signal',

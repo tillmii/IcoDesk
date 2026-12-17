@@ -1,4 +1,6 @@
 <script setup>
+import Publish from './Publish.vue'
+import {privateCopy,unpack} from './community.js'
 import {computed,ref,watch,onUnmounted} from 'vue'
 import LayoutFace from './LayoutFace.vue'
 import EditorLogic from './EditorLogic.vue'
@@ -8,13 +10,14 @@ import {types,clone,makeElement,moveElement,reorderLayer,blank,bindings,bytes,hi
 
 const props=defineProps(['active','model','full'])
 const emit=defineEmits(['try','install'])
+const publisher=ref()
 const storageKey='icodesk-layout-draft-v1'
 function initial(){
   try{
     const saved=JSON.parse(localStorage.getItem(storageKey))
-    if(validLayout(saved))return saved
+    if(validLayout(saved))return privateCopy(saved)
   }catch{}
-  return clone(layouts[0].config.definition)
+  return privateCopy(layouts[0].config.definition)
 }
 const doc=ref(initial()),selection=ref(0),mode=ref('Element'),board=ref(),picker=ref()
 const grid=ref(true),snap=ref(false),now=ref(Date.now()),state=ref({}),error=ref(''),saved=ref('')
@@ -62,7 +65,7 @@ function step(redo){
   error.value=''
 }
 function open(d){
-  doc.value=clone(d)
+  doc.value=privateCopy(d)
   selection.value=d.layout.length?0:-1
   mode.value=selection.value<0?'Modul':'Element'
   error.value=''
@@ -80,7 +83,8 @@ async function load(e){
   if(!file)return
   try{
     if(file.size>32768)throw Error()
-    const d=JSON.parse(await file.text())
+    const data=JSON.parse(await file.text())
+    const d=data.manifest?unpack(data).config.definition:data
     if(!validLayout(d))throw Error()
     open(d)
   }catch{error.value='Datei nicht geladen. Wähle eine gültige layout-v1-JSON-Datei.'}
@@ -166,15 +170,17 @@ function keypress(e){
 
 <template>
 <div class="wrap studio" @keydown="keypress" @pointermove="move" @pointerup="finish" @pointercancel="finish($event,true)">
+  <Publish ref="publisher" :doc="doc"/>
   <div v-if="ghost" class="ghost" :style="{left:ghost.x+'px',top:ghost.y+'px'}"><Icon :name="ghost.type" size="16"/>{{types[ghost.type]}}</div>
   <div class="heading bar">
     <h1>Moduleditor</h1>
     <div class="bar">
       <button title="Rückgängig" aria-label="Rückgängig" :disabled="!canUndo" @click="step(false)"><Icon name="reset" size="17"/></button>
       <button title="Wiederholen" aria-label="Wiederholen" :disabled="!canRedo" @click="step(true)"><Icon name="redo" size="17"/></button>
+      <button :disabled="!!warning" @click="publisher.open()">Veröffentlichen</button>
       <button :disabled="!!warning" @click="download"><Icon name="download" size="16"/>Exportieren</button>
-      <button class="test" :disabled="!!warning" @click="emit('try',layoutPackage(doc))"><Icon name="eye" size="17"/>Testen</button>
-      <button class="primary" :disabled="!!warning||full" @click="emit('install',layoutPackage(doc))">Installieren</button>
+      <button class="test" :disabled="!!warning" @click="emit('try',layoutPackage(privateCopy(doc)))"><Icon name="eye" size="17"/>Testen</button>
+      <button class="primary" :disabled="!!warning||full" @click="emit('install',layoutPackage(privateCopy(doc)))">Installieren</button>
     </div>
   </div>
   <div class="tools bar">

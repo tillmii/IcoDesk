@@ -66,6 +66,25 @@ class Screen {
       if (k=="weather.code") return String(w.nowCode);
     }
     if (!synced) return "--";
+    if (k=="date.yearProgress") {
+      const int y=clock.tm_year+1900;
+      const bool leap=y%4==0 && (y%100!=0 || y%400==0);
+      return String(clock.tm_yday*100/(leap?366:365));
+    }
+    if (k.startsWith("time.binary")) {
+      int n=k=="time.binaryHour"?clock.tm_hour:k=="time.binaryMinute"?clock.tm_min:clock.tm_sec;
+      String bits;
+      for(int mask=32;mask;mask>>=1) bits+=(n&mask)?'1':'0';
+      return bits;
+    }
+    if (k=="time.wordHour") {
+      static const char* const hours[]={"zwoelf","eins","zwei","drei","vier","fuenf","sechs","sieben","acht","neun","zehn","elf"};
+      return hours[(clock.tm_hour+(clock.tm_min>=25))%12];
+    }
+    if (k=="time.wordMinute") {
+      static const char* const minutes[]={"Punkt","fuenf nach","zehn nach","Viertel nach","zwanzig nach","fuenf vor halb","halb","fuenf nach halb","zwanzig vor","Viertel vor","zehn vor","fuenf vor"};
+      return minutes[clock.tm_min/5];
+    }
     if (k=="date.dayProgress") return String((clock.tm_hour*60+clock.tm_min)*100/1440);
     if (k=="date.weekday") {
       const char* days[]={"Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"};
