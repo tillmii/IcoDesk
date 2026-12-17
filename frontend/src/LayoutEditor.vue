@@ -6,10 +6,10 @@ import LayoutFace from './LayoutFace.vue'
 import EditorLogic from './EditorLogic.vue'
 import {layouts} from './layouts.js'
 import {validLayout,layoutPackage,runEvent} from './layout.js'
-import {types,clone,makeElement,moveElement,reorderLayer,blank,bindings,bytes,history,problem} from './editor.js'
+import {types,clone,makeElement,moveElement,dragLayer,reorderLayer,blank,bindings,bytes,history,problem} from './editor.js'
 
-const props=defineProps(['active','model','full'])
-const emit=defineEmits(['try','install'])
+const props=defineProps(['active','model','full','device','connected','ready','status'])
+const emit=defineEmits(['preview','install','tap','retry'])
 const publisher=ref()
 const storageKey='icodesk-layout-draft-v1'
 function initial(){
@@ -19,7 +19,7 @@ function initial(){
   }catch{}
   return privateCopy(layouts[0].config.definition)
 }
-const doc=ref(initial()),selection=ref(0),mode=ref('Element'),board=ref(),picker=ref()
+const doc=ref(initial()),selection=ref(-1),mode=ref('Element'),board=ref(),picker=ref()
 const grid=ref(true),snap=ref(false),now=ref(Date.now()),state=ref({}),error=ref(''),saved=ref('')
 const stack=history(doc.value),canUndo=ref(false),canRedo=ref(false)
 const layers=computed(()=>doc.value.layout),el=computed(()=>layers.value[selection.value])
@@ -41,15 +41,26 @@ const limits={x:['X',0,127],y:['Y',0,159],x2:['Ende X',0,127],y2:['Ende Y',0,159
 const colors={foreground:'Text',background:'Hintergrund',accent:'Akzent',danger:'Warnung'}
 const isToken=v=>typeof v==='string'&&v.startsWith('{{')&&v.endsWith('}}')&&Object.hasOwn(sources.value,v.slice(2,-2))
 const token=k=>'{{'+k+'}}'
-const ghost=ref(null)
-let drag,clock
+const ghost=ref(null),list=ref(),drop=ref(-1)
+const draft=()=>layoutPackage(privateCopy(doc.value))
+let drag,clock,lastPreview
+function syncPreview(){
+  if(!props.active||!props.device||drag)return
+  const snapshot=JSON.stringify(doc.value)
+  if(snapshot===lastPreview)return
+  lastPreview=snapshot
+  if(!warning.value)emit('preview',draft())
+  else if(!layers.value.length)emit('preview',null)
+}
 watch(()=>props.active,on=>{
   clearInterval(clock)
-  if(on){now.value=Date.now();clock=setInterval(()=>now.value=Date.now(),1000)}
+  lastPreview=undefined
+  if(on){syncPreview();now.value=Date.now();clock=setInterval(()=>now.value=Date.now(),1000)}
 },{immediate:true})
 onUnmounted(()=>clearInterval(clock))
 function commit(){
   if(drag)return
+  syncPreview()
   stack.record(doc.value)
   canUndo.value=stack.undo
   canRedo.value=stack.redo
@@ -57,7 +68,7 @@ function commit(){
   try{localStorage.setItem(storageKey,JSON.stringify(doc.value));saved.value='Im Browser gesichert'}
   catch{saved.value='Nur in diesem Tab'}
 }
-watch(doc,()=>{state.value={};commit()},{deep:true})
+watch(doc,()=>{if(!drag){state.value={};commit()}},{deep:true})
 function step(redo){
   if(drag)return
   doc.value=stack.step(redo)
@@ -66,8 +77,8 @@ function step(redo){
 }
 function open(d){
   doc.value=privateCopy(d)
-  selection.value=d.layout.length?0:-1
-  mode.value=selection.value<0?'Modul':'Element'
+  selection.value=-1
+  mode.value='Modul'
   error.value=''
 }
 defineExpose({open})
@@ -121,29 +132,60 @@ function point(e){
 }
 function start(e,type){
   if(!e.isPrimary||e.button!==0||drag)return
-  const index=e.target.closest('[data-layer]')?.dataset.layer
-  if(!type&&index===undefined){selection.value=-1;return}
-  if(!type){select(Number(index));board.value.focus({preventScroll:true})}
+  if(!type){
+    const groups=document.elementsFromPoint(e.clientX,e.clientY)
+      .map(node=>node.closest('[data-layer]')).filter(node=>node&&board.value.contains(node))
+    const index=dragLayer(groups.map(node=>Number(node.dataset.layer)),selection.value)
+    if(index<0){selection.value=-1;return}
+    select(index)
+    board.value.focus({preventScroll:true})
+  }
   e.currentTarget.setPointerCapture(e.pointerId)
-  drag={id:e.pointerId,type,original:el.value&&clone(el.value),start:point(e)}
+  drag={id:e.pointerId,type,index:selection.value,original:el.value&&clone(el.value),start:point(e)}
+}
+function startLayer(e,i){
+  if(!e.isPrimary||e.button!==0||drag)return
+  select(i)
+  list.value.setPointerCapture(e.pointerId)
+  drag={id:e.pointerId,layer:i}
+}
+function moveLayer(e){
+  const box=list.value.getBoundingClientRect()
+  const horizontal=getComputedStyle(list.value).display==='flex'
+  const pos=horizontal?e.clientX:e.clientY
+  const start=horizontal?box.left:box.top,end=horizontal?box.right:box.bottom
+  const scroll=pos<start+20?-14:pos>end-20?14:0
+  list.value[horizontal?'scrollLeft':'scrollTop']+=scroll
+  const rows=Array.from(list.value.children)
+  const target=rows.findIndex(row=>pos<(horizontal?row.getBoundingClientRect().right:row.getBoundingClientRect().bottom))
+  drop.value=target<0?rows.length-1:target
 }
 function round(n){return snap.value?Math.round(n/8)*8:Math.round(n)}
 function move(e){
   if(!drag||drag.id!==e.pointerId)return
+  if(drag.layer!==undefined)return moveLayer(e)
   if(drag.type){
     ghost.value={type:drag.type,x:e.clientX,y:e.clientY}
     return
   }
   const p=point(e),a=drag.original
-  if(Math.abs(p.x-drag.start.x)+Math.abs(p.y-drag.start.y)<0.4)return
-  layers.value[selection.value]=moveElement(a,round(a.x+p.x-drag.start.x),round(a.y+p.y-drag.start.y))
+  if(!drag.moved&&Math.hypot(p.x-drag.start.x,p.y-drag.start.y)<0.4)return
+  drag.moved=true
+  layers.value[drag.index]=moveElement(a,round(a.x+p.x-drag.start.x),round(a.y+p.y-drag.start.y))
 }
 function finish(e,cancel=false){
   if(!drag||drag.id!==e.pointerId)return
-  const {type,start,original}=drag,p=point(e)
+  if(drag.layer!==undefined){
+    const from=drag.layer,to=drop.value
+    drag=null
+    drop.value=-1
+    if(!cancel&&to>=0&&from!==to)select(reorderLayer(layers.value,from,to))
+    return
+  }
+  const {type,start,original,index,moved}=drag,p=point(e)
   drag=null
   ghost.value=null
-  if(cancel){if(!type)layers.value[selection.value]=original;return}
+  if(cancel){if(!type)layers.value[index]=original;return}
   if(type){
     if(p.x>=0&&p.x<128&&p.y>=0&&p.y<160){
       const shape=makeElement(type,p.x,p.y)
@@ -151,7 +193,11 @@ function finish(e,cancel=false){
     }
     else if(Math.hypot(p.x-start.x,p.y-start.y)<4)insert(makeElement(type))
   }
-  commit()
+  if(!type&&moved)commit()
+}
+function simulateClick(){
+  runEvent(config.value,state.value,'onClick',props.model.timezone)
+  if(props.device&&props.ready)emit('tap')
 }
 function keypress(e){
   if(drag)return
@@ -179,8 +225,7 @@ function keypress(e){
       <button title="Wiederholen" aria-label="Wiederholen" :disabled="!canRedo" @click="step(true)"><Icon name="redo" size="17"/></button>
       <button :disabled="!!warning" @click="publisher.open()">Veröffentlichen</button>
       <button :disabled="!!warning" @click="download"><Icon name="download" size="16"/>Exportieren</button>
-      <button class="test" :disabled="!!warning" @click="emit('try',layoutPackage(privateCopy(doc)))"><Icon name="eye" size="17"/>Testen</button>
-      <button class="primary" :disabled="!!warning||full" @click="emit('install',layoutPackage(privateCopy(doc)))">Installieren</button>
+      <button class="primary" :disabled="!!warning||full" @click="emit('install',draft())">Installieren</button>
     </div>
   </div>
   <div class="tools bar">
@@ -194,7 +239,7 @@ function keypress(e){
   </div>
   <p v-if="error" role="alert">{{error}} <button @click="error=''">OK</button></p>
   <p v-if="warning" role="status">{{warning}}</p>
-  <p v-if="full">Alle Plätze sind belegt. Testen und Exportieren bleiben möglich.</p>
+  <p v-if="full">Alle Plätze sind belegt. Vorschau und Exportieren bleiben möglich.</p>
   <div class="workbench">
     <section class="library">
       <h3>Elemente</h3>
@@ -205,14 +250,16 @@ function keypress(e){
         </button>
       </div>
       <h3>Ebenen <small>{{layers.length}} / 32</small></h3>
-      <div class="layers">
-        <button v-for="(e,i) in layers" :key="i" :aria-pressed="selection===i" @click="select(i)">
+      <div class="layers" ref="list">
+        <button v-for="(e,i) in layers" :key="i" :aria-pressed="selection===i" :class="{before:drop===i&&i<selection,after:drop===i&&i>selection}"
+          @pointerdown="$event.pointerType==='mouse'&&startLayer($event,i)" @click="select(i)">
+          <span class="grip" title="Ebene verschieben" @pointerdown.prevent="startLayer($event,i)"><Icon name="drag" size="17"/></span>
           <Icon :name="e.type" size="16"/><span>{{i+1}} · {{e.value??types[e.type]}}</span>
         </button>
       </div>
     </section>
     <section class="workspace">
-      <div class="bar"><strong>{{doc.title}}</strong><small>128 × 160 px</small></div>
+      <div class="bar"><strong>{{doc.title}}</strong><small><Icon name="eye" size="15"/> {{device&&ready?'Gerät verbunden':'Vorschau'}} · 128 × 160 px</small></div>
       <div class="mat">
         <div class="board" ref="board" tabindex="0" role="group" aria-label="Zeichenfläche, mit Pfeiltasten verschieben" :class="{gridOn:grid}" @pointerdown="start($event)">
           <LayoutFace v-if="active" :config="config" :colors="model.colors" :selection="selection" :timezone="model.timezone" :state="state" :now="now"/>
@@ -221,9 +268,13 @@ function keypress(e){
       <div class="bar switches">
         <label><input type="checkbox" v-model="grid">Raster</label>
         <label><input type="checkbox" v-model="snap">Einrasten</label>
-        <button v-if="doc.actions?.onClick?.length" :disabled="!!warning" @click="runEvent(config,state,'onClick',model.timezone)">Klick simulieren</button>
+        <button v-if="doc.actions?.onClick?.length" :disabled="!!warning" @click="simulateClick">Klick simulieren</button>
       </div>
-      <p>Vorschau mit Beispieldaten · Pfeiltasten für 1 px, mit Umschalt für 8 px.</p>
+      <p v-if="device&&layers.length&&(!connected||status)" role="status">{{status||'Gerätevorschau gesperrt'}}
+        <button @click="emit('retry')">{{connected?'Erneut verbinden':'Freischalten'}}</button>
+      </p>
+      <p v-else-if="device&&layers.length&&!ready">Verbinde mit dem Gerät …</p>
+      <p v-else>{{device?'Lokale Vorschau · Übertragung nach dem Loslassen':'Vorschau mit Beispieldaten'}} · Pfeiltasten für 1 px, mit Umschalt für 8 px.</p>
     </section>
     <section class="inspector">
       <div class="tabs bar">
@@ -234,7 +285,7 @@ function keypress(e){
         <label>Kennung<input maxlength="32" v-model="doc.id"></label>
         <label>Version<input type="number" min="1" max="65535" v-model.number="doc.version"></label>
         <label>Autor<input maxlength="48" v-model="doc.author"></label>
-        <p>Der Entwurf ist unabhängig von installierten Modulen. „Installieren“ fügt eine Kopie zur Modulliste hinzu. Über „Speichern“ übernimmst du sie.</p>
+        <p>Der Entwurf ist unabhängig von installierten Modulen. Über „Installieren“ kannst du deine Kopie vor dem Hinzufügen personalisieren. Über „Speichern“ übernimmst du sie.</p>
       </template>
       <EditorLogic v-else-if="mode==='Logik'" :doc="doc"/>
       <p v-else-if="!el">Wähle ein Element auf dem Display oder in der Ebenenliste.</p>
@@ -298,7 +349,7 @@ function keypress(e){
 .studio .heading,.studio .workspace>.bar:first-child,.studio .layerhead{justify-content:space-between}
 .studio button:not(.primary){padding:9px 12px;font-size:14px;border:1px solid var(--line);border-radius:10px;background:#1c2027}
 .studio button:not(.primary):enabled:hover{border-color:#54616b;background:#242a33}
-.studio button.test,.studio button[aria-pressed=true]{color:var(--mint);background:var(--active);border-color:var(--rim)}
+.studio button[aria-pressed=true]{color:var(--mint);background:var(--active);border-color:var(--rim)}
 .studio button.danger{color:#ffaaa3}
 .studio .tools{margin:0 0 16px}
 .studio .tools small{margin-left:auto}
@@ -314,6 +365,10 @@ function keypress(e){
 .studio .layers{display:grid;gap:4px;max-height:275px;overflow:auto}
 .studio .layers button{min-width:0;justify-content:flex-start;font-size:13px;padding:8px}
 .studio .layers svg{flex:none}
+.studio .layers .grip{display:flex;flex:none;align-items:center;padding:9px 5px;margin:-8px 0 -8px -8px;cursor:grab;touch-action:none;color:var(--sub)}
+.studio .layers .before{box-shadow:inset 0 3px var(--mint)}
+.studio .layers .after{box-shadow:inset 0 -3px var(--mint)}
+.studio .workspace small{display:flex;align-items:center;gap:6px;flex-shrink:0}
 .studio .layers span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .studio .workspace{position:sticky;top:14px;background:radial-gradient(#30353d88 1px,transparent 1px) 0 0/18px 18px,var(--stage)}
 .studio .workspace strong{overflow-wrap:anywhere}
@@ -321,7 +376,8 @@ function keypress(e){
 .studio .board{position:relative;width:min(100%,324px,48vh);aspect-ratio:4/5;touch-action:none;user-select:none;box-shadow:0 0 0 5px #090b10,0 0 0 6px #444b57,0 16px 32px #0005}
 .studio .board:focus-visible{outline:2px solid var(--mint);outline-offset:6px}
 .studio .board svg{display:block;position:absolute;inset:0}
-.studio .board [data-layer]{cursor:move;pointer-events:all}
+.studio .board [data-layer]{cursor:move;pointer-events:visiblePainted}
+.studio .board [data-layer].picked{pointer-events:all}
 .studio .board [data-layer]:hover,.studio .board .picked{outline:1px dashed var(--mint);outline-offset:3px}
 .studio .board .picked{outline:2px solid var(--mint);filter:drop-shadow(0 0 1px #000)}
 .studio .board.gridOn:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,#8797aa30 1px,transparent 1px),linear-gradient(to bottom,#8797aa30 1px,transparent 1px);background-size:6.25% 5%}
@@ -344,6 +400,6 @@ function keypress(e){
 .studio .action-row,.studio details{border-top:1px solid var(--line);padding:12px 0;margin-top:12px}
 .studio summary{cursor:pointer;font-size:14px;color:var(--mint)}
 @media(max-width:1050px){.studio .workbench{grid-template-columns:185px minmax(0,1fr) 280px;gap:10px}.studio section{padding:12px}.studio .kit button{padding:8px 2px}.studio .layerhead .bar{gap:4px}}
-@media(max-width:860px){.studio .workbench{grid-template-columns:minmax(0,1fr) 285px}.studio .library{grid-column:1/-1}.studio .kit{grid-template-columns:repeat(7,1fr)}.studio .layers{display:flex;overflow:auto}.studio .layers button{flex:none;max-width:145px}.studio .library h3{margin:8px 0}}
+@media(max-width:860px){.studio .layers .before{box-shadow:inset 3px 0 var(--mint)}.studio .layers .after{box-shadow:inset -3px 0 var(--mint)}.studio .workbench{grid-template-columns:minmax(0,1fr) 285px}.studio .library{grid-column:1/-1}.studio .kit{grid-template-columns:repeat(7,1fr)}.studio .layers{display:flex;overflow:auto}.studio .layers button{flex:none;max-width:145px}.studio .library h3{margin:8px 0}}
 @media(max-width:760px){.studio .workbench{display:flex;flex-direction:column}.studio .workspace{position:relative;top:0}.studio .kit{grid-template-columns:repeat(4,1fr)}.studio .tools small{margin-left:0}.studio .heading>.bar{gap:5px}.studio .heading button:not(.primary){padding:8px;font-size:13px}.studio .mat{padding:20px 4px}.studio .board{width:min(90%,32vh)}}
 </style>

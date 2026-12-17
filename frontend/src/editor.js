@@ -29,6 +29,10 @@ export function makeElement(type,x=64,y=80){
   const e={type,x:0,y:0,color:base.size?'foreground':'accent',...base}
   return moveElement(e,clamp(x-w/2,0,127-w),clamp(y-h/2-(base.size?8:0),0,159-h))
 }
+// Browser hit tests return the frontmost painted node first.
+export function dragLayer(hits,selected){
+  return hits.includes(selected)?selected:(hits[0]??-1)
+}
 export function reorderLayer(layers,from,to){
   if(from<0||to<0||to>=layers.length||from>=layers.length)return from
   const [moved]=layers.splice(from,1)

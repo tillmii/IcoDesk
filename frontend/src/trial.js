@@ -7,25 +7,38 @@ export function trialEntry(pkg){
 export function trialSession(headers,onError,request=fetch){
   const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
   let started=false,closed=false,sending=false,pending,heartbeat,debounce
+  let released
+  const stopped=new Promise(resolve=>{released=resolve})
+  const release=()=>post('stop').catch(()=>{}).then(released)
   async function post(action,entry){
     const res=await request('/api/trial',{method:'POST',headers:{...headers,'Content-Type':'application/json'},
-      body:JSON.stringify({id,action,entry}),keepalive:true,signal:AbortSignal.timeout(3500)})
+      body:JSON.stringify({id,action,entry}),keepalive:action==='stop',signal:AbortSignal.timeout(3500)})
     if(!res.ok)throw Error(String(res.status))
   }
   async function flush(){
     if(closed||sending)return
     clearTimeout(debounce)
+    debounce=null
     sending=true
     const entry=pending
     pending=undefined
     try{
-      await post(!started?'start':entry?'change':'renew',entry)
+      const action=!started?'start':entry?'change':'renew'
+      try{
+        await post(action,entry)
+      }catch(e){
+        // A lost response must not start a second lease or retry invalid JSON.
+        if(closed||!started||/^4\d\d$/.test(e.message))throw e
+        if(!pending)await post(action,entry)
+      }
       started=true
     }catch(e){
-      if(!closed)onError(e.message==='409'?'Testplatz belegt oder Sitzung beendet.':'Testverbindung unterbrochen.')
+      if(!closed)onError(e.message==='409'?'Vorschau belegt oder Sitzung beendet.':
+        e.message==='400'||e.message==='413'?'Der IcoDesk hat den Entwurf abgelehnt.':
+        'Verbindung zur Vorschau unterbrochen.')
     }finally{
       sending=false
-      if(closed)post('stop').catch(()=>{})
+      if(closed)release()
       else if(pending)await flush()
     }
   }
@@ -41,11 +54,12 @@ export function trialSession(headers,onError,request=fetch){
       if(entry)debounce=setTimeout(flush,200)
     },
     stop(){
-      if(closed)return
+      if(closed)return stopped
       closed=true
       clearInterval(heartbeat)
       clearTimeout(debounce)
-      if(!sending)post('stop').catch(()=>{})
+      if(!sending)release()
+      return stopped
     }
   }
 }

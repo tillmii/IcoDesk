@@ -1,7 +1,7 @@
 # layout-v1
 
 Start with [Minimal Clock](minimal-clock.json) or [Trinktracker](hydration.json).
-Use **Marketplace → JSON importieren → Ausprobieren** to run a file in RAM.
+Use **Marketplace → Paket importieren → Installieren** to personalize a file in RAM.
 Installation creates an editable draft. **Speichern** writes settings and
 templates. The six examples in this directory are bundled in the local catalog.
 

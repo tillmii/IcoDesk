@@ -178,7 +178,7 @@ after validation. It cannot change the partition layout. There is no
 application-level rollback if a valid image fails to start. Recover via USB
 using a known working firmware build without erasing flash or uploading LittleFS.
 
-### Visual module editor (0.8.0)
+### Visual module editor (0.9.5)
 
 Open **Editor** for a 128 × 160 layout canvas. Begin with a bundled template,
 a blank module or an imported layout-v1 JSON file. Marketplace details and
@@ -187,20 +187,25 @@ copy uses its current settings as defaults.
 
 - Drag a tool onto the canvas or tap to add it in the center. Select a layer
   on the display or in the list. Later layers draw in front of earlier ones.
+  Drag a layer by its grip to change the order. The selected layer takes
+  priority where it overlaps another layer. Otherwise the frontmost hit wins.
 - Move the selected element with the pointer, arrow keys (one pixel), or
   Shift + arrow keys (eight pixels) while the canvas has focus. Snapping
   follows the eight-pixel grid. Backspace and Delete remove a selection.
 - **Element** edits geometry, bindings, colors and visibility. **Modul**
   sets title, ID, version and author. **Logik** creates settings, counters
-  and actions for clicks or a new day. Simulate clicks on the canvas toolbar.
+  and actions for clicks or a new day. Use the canvas toolbar to send a tap.
 - The editor keeps one last valid draft in this browser. Opening another
   layout replaces it. Use undo/redo within a session or export JSON to keep
   multiple drafts. Edits do not change installed copies.
-- **Testen** starts a temporary trial. **Installieren** adds a new copy to
-  the configuration draft. Use **Speichern** under **Module** to commit it.
+- **Installieren** opens **Personalisieren**. Confirm there to add a copy
+  to the configuration draft. Use **Speichern** under **Module** to commit it.
 
-The preview uses the current theme and simulated telemetry. Use a live
-trial to verify the ESP32 font, colors and readings.
+The canvas renders locally so elements and handles move together. With the
+device unlocked, the editor sends the final position after a drag to a temporary
+RAM slot. The device uses live readings while the canvas uses sample data.
+Leaving the editor releases the slot. **Personalisieren** shows the actual
+device display when connected.
 
 ### Declarative layouts (0.7.0)
 
@@ -211,13 +216,13 @@ supported elements, variables, click actions and storage limits.
 
 ### Live trials (0.6.0)
 
-Choose **Ausprobieren** on a local or GitHub card. Unlock the device if
+Choose **Installieren** or **+1** on a local or GitHub card. Unlock the device if
 prompted. A temporary copy runs in RAM even with all eight slots occupied.
 Change its settings in the dialog to update the display. Tap the display or
 press the encoder for the module action. Arrows, swipes and encoder turns
 cycle through enabled modules plus the trial. Automatic rotation pauses.
 
-**Test beenden**, Escape or hiding the tab restores the previous module.
+**Abbrechen**, Escape or hiding the tab restores the previous module.
 The device also ends the trial after six seconds without a renewal, on
 network loss, a PIN prompt or a configuration change. Only one browser can
 hold the trial slot at a time. **Installieren** copies the edited settings

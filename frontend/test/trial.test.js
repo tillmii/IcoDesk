@@ -53,3 +53,42 @@ test('closing during startup cancels queued edits',async()=>{
   await ready
   assert.deepEqual(actions,['start','stop'])
 })
+
+test('rapid edits send just the last position after a pause',async()=>{
+  const calls=[]
+  const session=trialSession({},assert.fail,async(url,options)=>{
+    calls.push(JSON.parse(options.body))
+    return {ok:true}
+  })
+  const entry=trialEntry(packages[0])
+  await session.start(entry)
+  try{
+    const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+    for(let i=0;i<6;i++){
+      entry.config.title=String(i)
+      session.change(entry)
+      await wait(35)
+    }
+    assert.equal(calls.length,1)
+    await wait(240)
+    assert.equal(calls.length,2)
+    assert.equal(calls.at(-1).entry.config.title,'5')
+  }finally{await session.stop()}
+  assert.equal(calls.at(-1).action,'stop')
+})
+
+test('a transient connection loss retries a change without opening another slot',async()=>{
+  const actions=[]
+  const session=trialSession({},assert.fail,async(url,options)=>{
+    actions.push(JSON.parse(options.body).action)
+    if(actions.length===2)throw new TypeError('network')
+    return {ok:true}
+  })
+  const entry=trialEntry(packages[0])
+  try{
+    await session.start(entry)
+    session.change(entry)
+    await new Promise(resolve=>setTimeout(resolve,300))
+  }finally{await session.stop()}
+  assert.deepEqual(actions,['start','change','change','stop'])
+})

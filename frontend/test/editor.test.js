@@ -1,4 +1,5 @@
 import test from 'node:test'
+import {dragLayer} from '../src/editor.js'
 import assert from 'node:assert/strict'
 import {types,makeElement,moveElement,blank,fromInstance,bindings,history,problem,reorderLayer} from '../src/editor.js'
 import {layoutPackage,runEvent} from '../src/layout.js'
@@ -6,6 +7,12 @@ import {layouts} from '../src/layouts.js'
 import {trialEntry} from '../src/trial.js'
 import {createInstance,validInstance} from '../src/marketplace.js'
 
+test('drag the selected hit or the frontmost layer and ignore empty space',()=>{
+  assert.equal(dragLayer([5,4,0],0),0)
+  assert.equal(dragLayer([5,4,0],1),5)
+  assert.equal(dragLayer([5,4,0],-1),5)
+  assert.equal(dragLayer([],2),-1)
+})
 test('all seven tools create valid layouts at each edge and in the center',()=>{
   const d=blank()
   assert(problem(d))

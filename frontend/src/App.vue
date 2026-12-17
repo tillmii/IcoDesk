@@ -141,6 +141,8 @@ const draftColors=computed(()=>{
   const next=palette(model.value.colors)
   return next===palette(savedModel.value.colors)?'':next
 })
+const editorDraft=ref(),inline=ref(false),previewError=ref('')
+const visible=ref(true)
 const {live,canvas,index:liveIndex,status:liveStatus,fps,streaming,shell,motion,start,lock,authHeaders,send,paint}=useDisplay(notify,()=>draftColors.value)
 const connecting=ref(!!device)
 onMounted(async()=>{
@@ -160,25 +162,65 @@ watch([live,liveIndex],([enabled,to],[wasLive,from])=>{
   }
   lastTurn=0
 })
-let session,pendingPackage,original
-function beginTrial(pkg){
+let session,pendingPackage,original,released=Promise.resolve()
+const editorReady=computed(()=>inline.value&&trialReady.value&&liveIndex.value===installed.value.length&&!liveStatus.value)
+function refreshEditor(){
+  if(!live.value)return unlock()
+  if(!editorDraft.value||tab.value!=='Editor'||!visible.value)return
+  previewError.value=''
+  if(!trial.value)beginTrial(editorDraft.value,true)
+  else if(inline.value)trial.value=trialEntry(editorDraft.value)
+}
+watch([tab,live,visible,editorDraft],()=>{
+  if(!device)return
+  if(tab.value!=='Editor'||!live.value||!visible.value||!editorDraft.value){
+    if(inline.value)endTrial()
+    if(tab.value!=='Editor')editorDraft.value=null
+    return
+  }
+  if(!previewError.value)refreshEditor()
+})
+function personalize(pkg){
+  editorDraft.value=pkg
+  if(!inline.value)return beginTrial(pkg)
+  inline.value=false
+  trial.value=trialEntry(pkg)
+  trialDialog.value.showModal()
+}
+function cancelPersonalization(){
+  if(device&&live.value&&tab.value==='Editor'&&editorDraft.value&&trial.value){
+    inline.value=true
+    trial.value=trialEntry(editorDraft.value)
+    trialDialog.value.close()
+  }else endTrial()
+}
+function beginTrial(pkg,preview=false){
   if(device&&!live.value){pendingPackage=pkg;unlock();return}
+  inline.value=preview
   original={selected:selected.value,alternate:alternate.value}
   trial.value=trialEntry(pkg)
   trialSelected.value=!device
   trialReady.value=!device
   alternate.value=false
   states.value['m-trial']={elapsed:0,started:trial.value.config.minutes?Date.now():0}
-  trialDialog.value.showModal()
+  if(!preview)trialDialog.value.showModal()
   if(device){
-    const current=trialSession(authHeaders(),message=>{endTrial();notify(message)})
+    // A previous RAM preview may still be releasing the single device slot.
+    const previous=released
+    const current=trialSession(authHeaders(),message=>{
+      if(session!==current)return
+      if(tab.value==='Editor')previewError.value=message
+      endTrial()
+      notify(message)
+    },async(...args)=>{await previous;return fetch(...args)})
     session=current
     current.start(trial.value).then(()=>{if(session===current)trialReady.value=true})
   }
 }
 function endTrial(){
   if(!trial.value)return
-  session?.stop()
+  inline.value=false
+  if(session)released=session.stop()
   session=null
   selected.value=original.selected
   alternate.value=original.alternate
@@ -202,7 +244,10 @@ watch(trial,(entry,previous)=>{
   }
 },{deep:true})
 watch(live,enabled=>{if(device&&!enabled)endTrial()})
-function hideTrial(){if(document.hidden)endTrial()}
+function hideTrial(){
+  visible.value=!document.hidden
+  if(!visible.value)endTrial()
+}
 onMounted(()=>{
   window.addEventListener('pagehide',endTrial)
   document.addEventListener('visibilitychange',hideTrial)
@@ -371,7 +416,7 @@ function pick(obj,key,name){
   const [city,latitude,longitude]=places.find(p=>p[0]===name)
   obj[key]={name:city,latitude,longitude}
 }
-watch(tab,()=>expanded.value='',{flush:'sync'})
+watch(tab,()=>{expanded.value='';previewError.value=''},{flush:'sync'})
 </script>
 
 <template>
@@ -382,11 +427,11 @@ watch(tab,()=>expanded.value='',{flush:'sync'})
   <span class="demo" :class="{live:device}"><i></i>{{device?'Gerätemodus':'Demo-Modus'}}</span>
 </div></header>
 <Teleport to="body">
-<dialog ref="trialDialog" class="trial" aria-labelledby="trial-title" @cancel.prevent="endTrial">
+<dialog ref="trialDialog" class="trial" aria-labelledby="trial-title" @cancel.prevent="cancelPersonalization">
   <div class="trial-grid">
     <div>
-      <span class="count">{{device?'Live':'Demo'}} · Testmodus</span>
-      <h2 id="trial-title">{{trial?.config.title||'Modul testen'}}</h2>
+      <span class="count">{{device?'Live':'Demo'}} · Personalisieren</span>
+      <h2 id="trial-title">{{trial?.config.title||'Personalisieren'}}</h2>
       <div id="trial-view" @keydown.left.prevent="navigate(-1)" @keydown.right.prevent="navigate(1)"></div>
       <p v-if="trial">{{!trialReady?'Verbinde …':device?liveStatus||liveItem?.config.title||native[liveItem?.name]?.title||trial.config.title:defs[item.name]?.title||trial.config.title}}</p>
     </div>
@@ -395,16 +440,19 @@ watch(tab,()=>expanded.value='',{flush:'sync'})
       <ModuleFields :m="trial"/>
       <p v-if="!trialValid" role="alert">Prüfe Zeiten und Datum. Titel und Phasen benötigen druckbare ASCII-Zeichen ohne führendes Leerzeichen.</p>
       <p v-if="full">Alle Plätze sind belegt. Ausprobieren ist weiterhin möglich.</p>
-      <p v-else>Änderungen gelten nur für diesen Test. Installieren übernimmt sie in deinen Entwurf.</p>
+      <p v-else>Mit „Installieren“ übernimmst du diese Einstellungen in deinen Entwurf.</p>
     </div>
   </div>
   <div class="trial-actions">
-    <button type="button" @click="endTrial">Test beenden</button>
+    <button type="button" @click="cancelPersonalization">Abbrechen</button>
     <button type="button" class="primary" :disabled="!trialValid||!trialReady||full" @click="installTrial">Installieren</button>
   </div>
 </dialog>
 </Teleport>
-<LayoutEditor ref="editor" v-show="tab==='Editor'" :active="tab==='Editor'" :model="model" :full="full" @try="beginTrial" @install="install"/>
+<LayoutEditor ref="editor" v-show="tab==='Editor'" :active="tab==='Editor'" :model="model" :full="full"
+  :device="!!device" :connected="live" :ready="editorReady"
+  :status="previewError||liveStatus||(inline&&trialReady&&!editorReady?'Entwurf nicht auf dem Display':'')"
+  @preview="editorDraft=$event" @retry="refreshEditor" @tap="send('tap')" @install="personalize"/>
 <form class="wrap" @submit.prevent="save" v-show="tab!=='Editor'">
 <div class="heading flex justify-between items-center"><h1>{{tab==='Marketplace'?'Marketplace':'Konfigurator'}}</h1>
   <div class="flex items-center gap-3"><button class="undo" type="button" aria-label="Änderungen verwerfen" title="Änderungen verwerfen" :disabled="!dirty" @click="revert"><Icon name="reset" size="18"/></button>
@@ -423,7 +471,7 @@ watch(tab,()=>expanded.value='',{flush:'sync'})
     <span v-else class="flex items-center gap-2"><Icon name="eye" size="18"/>Vorschau</span>
     <button type="button" :aria-label="enlarged?'Verkleinern':'Vergrößern'" @click="enlarged=!enlarged"><Icon :name="enlarged?'close':'expand'" size="18"/></button>
   </div>
-  <Teleport to="#trial-view" :disabled="!trial">
+  <Teleport to="#trial-view" :disabled="!trial||inline">
   <div class="scene">
     <button type="button" class="arrow" aria-label="Vorheriges Modul" @click="navigate(-1)"><Icon name="left"/></button>
     <Device type="button" :model="model" :item="item" :state="states[item.name]" :step="step" :shell="streaming?shell:0" :alternate="alternate" @turn="navigate" @click="tap">
