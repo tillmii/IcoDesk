@@ -6,6 +6,16 @@ import {calendarDay,runEvent,syncDay,validLayout} from '../src/layout.js'
 const list=parseCommunity(readFileSync(new URL('../../marketplace/community.json',import.meta.url),'utf8'))
 const config=id=>list.find(p=>p.config.definition.id===id).config
 
+test('habit icons follow the accent in opposite corners without a divider',()=>{
+  const {layout}=config('habit').definition
+  for(const x of [14,113]){
+    assert(layout.some(e=>e.type==='circle'&&e.x===x&&e.y<30&&e.color==='accent'))
+  }
+  assert(!layout.some(e=>e.type==='line'&&e.y===e.y2))
+  assert(layout.every(e=>!e.color.startsWith('#')))
+  assert(layout.filter(e=>e.type==='number').every(e=>e.y<40))
+})
+
 test('local days across DST, undo and missed days',()=>{
   const state={},c=config('habit')
   const tap=iso=>runEvent(c,state,'onClick','Berlin',Date.parse(iso))

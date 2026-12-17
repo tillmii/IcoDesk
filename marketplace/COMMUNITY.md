@@ -24,7 +24,7 @@ layout, 2 KiB per compact manifest, 128 entries and 256 KiB for the catalog.
 Use the same identity and a higher release for updates. Preserve setting
 keys and types. The UI previews removed and incompatible values before
 applying changes to an individual copy. Editor copies lose their update
-association. Legacy interval updates still replace phases on confirmation.
+association. Interval updates retain durations for matching phase labels.
 
 ## Review
 

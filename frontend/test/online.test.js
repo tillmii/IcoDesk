@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {parseCatalog,fetchCatalog,canUpdate,updateInstance,source} from '../src/online.js'
+import {parseCatalog,fetchCatalog,canUpdate,updateInstance,phaseUpdate,source} from '../src/online.js'
 import {createInstance,validInstance} from '../src/marketplace.js'
 import {readBackup} from '../src/backup.js'
 import defaults from '../src/config.json' with {type:'json'}
@@ -9,6 +9,13 @@ import catalog from '../src/catalog.json' with {type:'json'}
 
 const raw=readFileSync(new URL('../../marketplace/catalog.json',import.meta.url),'utf8')
 const list=parseCatalog(raw)
+test('phase updates match repeated names in order and report removed phases',()=>{
+  const timer=(...steps)=>({config:{phases:steps.map(([label,seconds])=>({label,seconds}))}})
+  const old=timer(['A',15],['B',20],['A',30])
+  const next=timer(['A',1],['C',2],['A',3])
+  assert.deepEqual(phaseUpdate(old,next),{phases:timer(['A',15],['C',2],['A',30]).config.phases,reset:['B']})
+  assert.equal(old.config.phases.length,3)
+})
 test('GitHub catalog loads without credentials or referrer',async()=>{
   assert.deepEqual(await fetchCatalog(async(url,options)=>{
     assert.equal(url,source)
@@ -37,7 +44,8 @@ test('online instances survive offline backup and selective upgrades',async()=>{
     updateInstance(a,newer)
     assert(!canUpdate(a,p))
     assert.equal(a.config.title,'My timer')
-    assert.deepEqual(a.config.phases,p.config.phases)
+    assert.equal(a.config.phases[0].seconds,42)
+    assert.deepEqual(a.config.phases.slice(1),p.config.phases.slice(1))
     assert.equal(b.revision,p.revision)
     const data={...defaults,modules:[...defaults.modules,b,a],startModule:a.name}
     const restored=await readBackup(new Blob([JSON.stringify(data)]),catalog,defaults)

@@ -44,8 +44,17 @@ export async function fetchText(url,maxBytes,request=fetch){
 export function canUpdate(m,p){
   return onlineId(p.id)&&m.moduleId===p.id&&m.revision<p.revision
 }
+export function phaseUpdate(m,p){
+  // Match repeated labels in order and keep the duration of each occurrence.
+  const remaining=[...m.config.phases]
+  const phases=p.config.phases.map(({label,seconds})=>{
+    const i=remaining.findIndex(f=>f.label===label)
+    return {label,seconds:i<0?seconds:remaining.splice(i,1)[0].seconds}
+  })
+  return {phases,reset:remaining.map(f=>f.label)}
+}
 export function updateInstance(m,p){
   if(!canUpdate(m,p))return
-  m.config.phases=p.config.phases.map(({label,seconds})=>({label,seconds}))
+  m.config.phases=phaseUpdate(m,p).phases
   m.revision=p.revision
 }

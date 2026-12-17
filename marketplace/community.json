@@ -87,22 +87,22 @@
         ],
         "engine": "layout-v1",
         "minFirmware": "0.9.1",
-        "version": "1.1.0",
+        "version": "1.2.0",
         "license": "MIT",
-        "changes": "Serie und Rekord pro Gerät und Kopie, größerer Haken. Erneut tippen nimmt den heutigen Eintrag zurück."
+        "changes": "Flamme und Pokal stehen oben in der Akzentfarbe. Mehr Platz für das Tagesziel und den Haken."
       },
       "layout": {
         "engine": "layout-v1",
         "id": "habit",
         "title": "Habit Tracker",
         "author": "tillmii",
-        "release": "1.1.0",
-        "version": 2,
+        "release": "1.2.0",
+        "version": 3,
         "layout": [
           {
             "type": "text",
             "x": 64,
-            "y": 7,
+            "y": 11,
             "value": "HEUTE",
             "size": 1,
             "color": "accent",
@@ -111,7 +111,7 @@
           {
             "type": "text",
             "x": 64,
-            "y": 23,
+            "y": 57,
             "value": "{{settings.task}}",
             "size": 1,
             "color": "foreground",
@@ -120,7 +120,7 @@
           {
             "type": "circle",
             "x": 64,
-            "y": 76,
+            "y": 113,
             "radius": 34,
             "color": "accent",
             "fill": false
@@ -128,7 +128,7 @@
           {
             "type": "circle",
             "x": 64,
-            "y": 76,
+            "y": 113,
             "radius": 34,
             "color": "accent",
             "fill": true,
@@ -137,9 +137,9 @@
           {
             "type": "line",
             "x": 45,
-            "y": 76,
+            "y": 113,
             "x2": 58,
-            "y2": 89,
+            "y2": 126,
             "stroke": 9,
             "color": "background",
             "visible": "{{state.done}}"
@@ -147,141 +147,132 @@
           {
             "type": "line",
             "x": 58,
-            "y": 89,
+            "y": 126,
             "x2": 83,
-            "y2": 63,
+            "y2": 100,
             "stroke": 9,
             "color": "background",
             "visible": "{{state.done}}"
           },
           {
-            "type": "line",
-            "x": 8,
-            "y": 120,
-            "x2": 119,
-            "y2": 120,
-            "stroke": 1,
-            "color": "accent"
-          },
-          {
             "type": "circle",
-            "x": 16,
-            "y": 144,
+            "x": 14,
+            "y": 20,
             "radius": 8,
-            "color": "#ff763a",
+            "color": "accent",
             "fill": true
           },
           {
             "type": "line",
-            "x": 12,
-            "y": 143,
-            "x2": 17,
-            "y2": 134,
+            "x": 10,
+            "y": 19,
+            "x2": 15,
+            "y2": 10,
             "stroke": 5,
-            "color": "#ff763a"
-          },
-          {
-            "type": "line",
-            "x": 17,
-            "y": 131,
-            "x2": 21,
-            "y2": 142,
-            "stroke": 3,
-            "color": "#ff763a"
-          },
-          {
-            "type": "line",
-            "x": 9,
-            "y": 144,
-            "x2": 9,
-            "y2": 138,
-            "stroke": 3,
-            "color": "#ff763a"
-          },
-          {
-            "type": "circle",
-            "x": 16,
-            "y": 147,
-            "radius": 4,
-            "color": "#ffcb53",
-            "fill": true
+            "color": "accent"
           },
           {
             "type": "line",
             "x": 15,
-            "y": 148,
-            "x2": 17,
-            "y2": 142,
+            "y": 7,
+            "x2": 19,
+            "y2": 18,
             "stroke": 3,
-            "color": "#ffcb53"
+            "color": "accent"
+          },
+          {
+            "type": "line",
+            "x": 7,
+            "y": 20,
+            "x2": 7,
+            "y2": 14,
+            "stroke": 3,
+            "color": "accent"
+          },
+          {
+            "type": "circle",
+            "x": 14,
+            "y": 23,
+            "radius": 4,
+            "color": "background",
+            "fill": true
+          },
+          {
+            "type": "line",
+            "x": 13,
+            "y": 24,
+            "x2": 15,
+            "y2": 18,
+            "stroke": 3,
+            "color": "background"
           },
           {
             "type": "number",
-            "x": 43,
-            "y": 133,
+            "x": 6,
+            "y": 33,
             "value": "{{state.streak}}",
             "size": 2,
-            "align": "center",
+            "align": "left",
             "color": "foreground"
           },
           {
             "type": "circle",
-            "x": 72,
-            "y": 137,
+            "x": 106,
+            "y": 13,
             "radius": 4,
-            "color": "#ffcb53",
+            "color": "accent",
             "fill": false
           },
           {
             "type": "circle",
-            "x": 86,
-            "y": 137,
+            "x": 120,
+            "y": 13,
             "radius": 4,
-            "color": "#ffcb53",
+            "color": "accent",
             "fill": false
           },
           {
             "type": "rect",
-            "x": 73,
-            "y": 132,
+            "x": 107,
+            "y": 8,
             "width": 13,
             "height": 7,
-            "color": "#ffcb53",
+            "color": "accent",
             "fill": true
           },
           {
             "type": "circle",
-            "x": 79,
-            "y": 138,
+            "x": 113,
+            "y": 14,
             "radius": 6,
-            "color": "#ffcb53",
+            "color": "accent",
             "fill": true
           },
           {
             "type": "rect",
-            "x": 78,
-            "y": 143,
+            "x": 112,
+            "y": 19,
             "width": 3,
             "height": 6,
-            "color": "#ffcb53",
+            "color": "accent",
             "fill": true
           },
           {
             "type": "rect",
-            "x": 73,
-            "y": 149,
+            "x": 107,
+            "y": 25,
             "width": 13,
             "height": 3,
-            "color": "#ffcb53",
+            "color": "accent",
             "fill": true
           },
           {
             "type": "number",
-            "x": 106,
-            "y": 133,
+            "x": 122,
+            "y": 33,
             "value": "{{state.best}}",
             "size": 2,
-            "align": "center",
+            "align": "right",
             "color": "foreground"
           }
         ],

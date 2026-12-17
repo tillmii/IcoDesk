@@ -2,16 +2,15 @@
 import {ref,computed,onMounted,nextTick} from 'vue'
 import {layouts} from './layouts.js'
 import {layoutPackage} from './layout.js'
-import {cacheKey,parseCatalog,fetchCatalog,canUpdate,updateInstance} from './online.js'
+import {cacheKey,parseCatalog,fetchCatalog,canUpdate,phaseUpdate,updateInstance} from './online.js'
 import {communityKey,fetchCommunity,parseCommunity,unpack,upgrade,identity,categories} from './community.js'
 import {validInterval} from './interval.js'
 import {bytes,clone} from './editor.js'
 import ModuleFace from './ModuleFace.vue'
-import ModuleFields from './ModuleFields.vue'
 import {packages,extras,dynamic,definition,limit,hint,validInstance} from './marketplace.js'
 import {trialEntry} from './trial.js'
 
-const emit=defineEmits(['install','manage','try','edit'])
+const emit=defineEmits(['manage','try','edit'])
 const props=defineProps(['model','live','dirty'])
 const picker=ref(),error=ref(''),detail=ref(),selected=ref(),original=ref(),free=ref(null)
 const query=ref(''),category=ref(''),author=ref(''),compatible=ref(false),tab=ref('Entdecken')
@@ -51,7 +50,15 @@ const count=p=>installed.value.filter(m=>matches(p,m)).length
 const updates=p=>installed.value.filter(m=>canUpdate(m,p)||upgrade(m,p))
 const catalog=computed(()=>[...community.value,...layouts,...packages,...extras,...online.value].map(p=>({...p,
   category:({Zeit:categories[0],System:categories[2],Fokus:categories[3],Sport:categories[4]})[p.category]||p.category})))
-const updateList=computed(()=>catalog.value.filter(p=>updates(p).length))
+const pending=p=>updates(p.source||p).filter(m=>!p.uid||m.name===p.uid)
+const target=ref('')
+const candidates=computed(()=>selected.value?pending(selected.value):[])
+const current=computed(()=>candidates.value.find(m=>m.name===target.value)||candidates.value[0])
+const resets=computed(()=>{
+  if(!current.value)return []
+  const p=original.value,m=current.value
+  return canUpdate(m,p)?phaseUpdate(m,p).reset:upgrade(m,p)?.reset||[]
+})
 const mine=ref([])
 try{
   const draft=JSON.parse(localStorage.getItem('icodesk-layout-draft-v1'))
@@ -64,7 +71,6 @@ const copies=computed(()=>installed.value.map(m=>{
     revision:m.revision,manifest:undefined,compatible:true,source:found}
 }))
 const pool=computed(()=>{
-  if(tab.value==='Updates')return updateList.value
   if(tab.value==='Installiert')return copies.value
   if(tab.value==='Meine Module')return [...mine.value,...copies.value.filter(p=>!p.source)]
   return catalog.value
@@ -88,6 +94,7 @@ function changeTab(name){
 function show(p){
   original.value=p.source||p
   selected.value=clone(p)
+  target.value=pending(p)[0]?.name||''
   nextTick(()=>detail.value?.showModal())
 }
 const valid=computed(()=>selected.value?.compatible!==false&&validInstance(trialEntry(selected.value)))
@@ -135,8 +142,8 @@ async function load(){
     <button type="button" class="link" :disabled="loading" @click="refresh"><Icon name="reset" size="15"/>Katalog aktualisieren</button>
   </div>
   <div class="tools tabs">
-    <button type="button" v-for="name in ['Entdecken','Installiert','Updates','Meine Module']" :key="name" :aria-pressed="tab===name" @click="changeTab(name)">
-      {{name}} <span v-if="name==='Updates'&&updateList.length">{{updateList.length}}</span>
+    <button type="button" v-for="name in ['Entdecken','Installiert','Meine Module']" :key="name" :aria-pressed="tab===name" @click="changeTab(name)">
+      {{name}}
     </button>
     <input ref="picker" hidden type="file" accept=".json,application/json" @change="load">
     <button class="link" type="button" @click="picker.click()">+ Paket importieren</button>
@@ -149,7 +156,7 @@ async function load(){
   </div>
   <p role="alert" v-if="error">{{error}}</p>
   <p v-if="tab==='Meine Module'">Hier findest du den letzten gültigen Editorentwurf und installierte Module außerhalb des Katalogs.</p>
-  <p v-if="!groups.length">{{tab==='Updates'?'Keine passenden Updates.':'Keine passenden Module.'}}</p>
+  <p v-if="!groups.length">Keine passenden Module.</p>
   <div v-for="g in groups" :key="g.title">
     <h2 v-if="g.title" class="group-title">{{g.title}}</h2>
     <div class="shelf">
@@ -165,10 +172,9 @@ async function load(){
           <small class="author">{{by(p)==='Lokal'?'Lokal':'@'+by(p)}}</small>
           <p>{{p.description}}</p>
           <div class="actions">
-            <button type="button" @click="show(p)">{{updates(p.source||p).length?'Update verfügbar':'Details'}}</button>
-            <button type="button" class="try" :disabled="p.compatible===false" @click="action('try',p)">Ausprobieren</button>
+            <button type="button" :class="{install:pending(p).length}" @click="show(p)">{{pending(p).length?'Update':'Details'}}</button>
             <span v-if="count(p)" class="installed"><Icon name="check" size="16"/>Installiert</span>
-            <button v-else type="button" class="install" :disabled="full||p.compatible===false" @click="action('install',p)">+ Installieren</button>
+            <button v-else type="button" class="install" :disabled="p.compatible===false" @click="action('try',p)">+ Installieren</button>
           </div>
         </div>
       </article>
@@ -188,29 +194,19 @@ async function load(){
         </div>
       </div>
       <p>{{selected.description}}</p><p>{{hint(selected.config)}}</p>
-      <details v-if="selected.compatible!==false" @keydown.enter.prevent>
-        <summary>Einstellungen für Test und Installation</summary>
-        <div class="options"><ModuleFields :m="selected"/></div>
-        <p v-if="!valid" role="alert">Prüfe Titel, Werte und ASCII-Texte.</p>
-      </details>
       <p v-if="original.manifest">Neu in v{{version(original)}} · {{original.manifest.changes}}</p>
-      <div v-if="updates(original).length" class="updates">
-        <strong>Update verfügbar</strong>
-        <p v-if="original.revision">Ersetzt die Phasen dieser Kopie. Titel und Position bleiben erhalten.</p>
-        <div v-for="m in updates(original)" :key="m.name">
-          <p v-if="upgrade(m,original)?.reset.length" role="alert">Entfällt oder wird zurückgesetzt: {{upgrade(m,original).reset.join(', ')}}</p>
-          <p v-else-if="original.manifest">Alle Einstellungen bleiben erhalten.</p>
-          <button type="button" class="link" @click="apply(m,original)">
-            {{m.config.title}} · Position {{model.modules.indexOf(m)+1}} · v{{m.config.definition?.release||m.revision}} → v{{version(original)}} übernehmen
-          </button>
-        </div>
-      </div>
+      <label v-if="candidates.length>1">Kopie für Update
+        <select v-model="target">
+          <option v-for="m in candidates" :key="m.name" :value="m.name">{{m.config.title}} · Position {{model.modules.indexOf(m)+1}}</option>
+        </select>
+      </label>
+      <p v-if="resets.length" role="alert">Beim Update entfällt oder wird zurückgesetzt: {{resets.join(', ')}}</p>
       <button v-if="selected.id==='layout'&&valid" type="button" class="link" @click="action('edit',selected.config)"><Icon name="Editor" size="16"/>Kopie im Editor öffnen</button>
       <p>Zum Übernehmen anschließend speichern.</p>
       <div class="actions">
         <button type="button" @click="detail.close()">Schließen</button>
-        <button type="button" :disabled="!valid" @click="action('try',selected)">Ausprobieren</button>
-        <button type="button" class="install" :disabled="full||!valid" @click="action('install',selected)">{{full?'Alle Plätze belegt':count(selected)?'Weitere Kopie installieren':'Installieren'}}</button>
+        <button v-if="current" type="button" class="install" @click="apply(current,original)">Update</button>
+        <button type="button" class="install" :disabled="!valid" @click="action('try',selected)">{{count(selected)?'Nochmal installieren':'Installieren'}}</button>
       </div>
     </template>
   </dialog>
@@ -221,22 +217,16 @@ async function load(){
 .group-title{font-size:20px;margin:28px 0 14px}
 .tools select{font-size:14px;max-width:100%}
 .tabs{border-bottom:1px solid var(--line);padding-bottom:14px}
-.market-detail :deep(input){letter-spacing:normal;text-align:left;margin:0;max-width:60%}
-.market-detail .options{margin:12px 0 0}
 .market-detail{width:min(540px,94vw);overflow-wrap:anywhere}
 .detail-head{display:flex;align-items:center;gap:22px;margin-bottom:20px;flex-wrap:wrap}
 .detail-head>div{flex:1;min-width:145px}
 .detail-head .display{text-align:center}
-details{margin:18px 0;padding:14px 0;border-block:1px solid var(--line)}
-summary{cursor:pointer;color:var(--mint)}
 .info small.author{color:var(--sub);margin-bottom:10px}
 .info{overflow-wrap:anywhere}
 .summary,.tools,.actions,.slots{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .summary{padding:18px 22px;gap:16px 30px;background:var(--panel);border:1px solid var(--line);border-radius:16px}
 .summary p{margin:0}.slots{gap:4px;margin-top:8px}.slots i{height:5px;border-radius:4px;flex:1;background:#393e46}.slots .used{background:var(--mint)}
 .sync{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:20px 0 12px;color:var(--sub);font-size:14px}
-.updates{border-block:1px solid var(--line);margin:16px 0;padding:14px 0}
-.updates button{margin-top:12px}
 .tools{margin:0 0 22px;gap:6px}.tools button,.actions button{padding:8px 12px;border-radius:9px;font-size:14px;color:var(--sub)}
 .tools input[type=search]{margin-right:10px;width:210px}
 .tools button[aria-pressed=true],.actions .install{background:var(--active);color:var(--mint)}
@@ -250,9 +240,10 @@ article{overflow:hidden;background:var(--panel);display:flex;flex-direction:colu
 .info{padding:17px;flex:1;display:flex;flex-direction:column}.info p{margin-bottom:20px}.info h3{font-size:19px;font-weight:650}
 .installed{display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--mint);font-size:14px;font-weight:600}
 .info .actions{display:grid;grid-template-columns:auto 1fr;gap:8px}
-.info .actions .try{grid-column:1/-1;grid-row:1;border:1px solid color-mix(in srgb,var(--mint) 27%,transparent);color:var(--mint)}
 .info .actions button{padding-inline:7px}
 .actions{justify-content:space-between;margin-top:auto}.actions button:hover,.tools button:hover,.sample:hover{color:white;background:#2c3540}
-dialog p{margin:10px 0}dialog .actions{margin-top:20px}
+dialog p{margin:10px 0}dialog .actions{margin-top:20px;justify-content:flex-end;gap:8px}
+dialog .actions button:first-child{margin-right:auto}
+.actions .install:enabled:hover{background:var(--active);color:var(--mint);box-shadow:inset 0 0 0 1px var(--rim)}
 @media(max-width:760px){.tools input[type=search]{width:100%;max-width:none;margin:0 0 8px}.market .link{margin-left:0}.tools button{padding:6px 8px}}
 </style>

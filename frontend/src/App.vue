@@ -411,7 +411,7 @@ watch(tab,()=>expanded.value='',{flush:'sync'})
   <button class="save" type="submit" aria-label="Speichern" :title="dirty?'Speichern':'Keine offenen Änderungen'"
           :disabled="!dirty||busy||!!restartHost"><Icon name="save" size="19"/></button></div>
 </div>
-<Marketplace @edit="editLayout" v-if="tab==='Marketplace'" :model="model" :live="!!device" :dirty="dirty" @try="beginTrial" @install="install" @manage="tab='Module'"/>
+<Marketplace @edit="editLayout" v-if="tab==='Marketplace'" :model="model" :live="!!device" :dirty="dirty" @try="beginTrial" @manage="tab='Module'"/>
 <main v-show="tab!=='Marketplace'">
 <section class="stage" :class="{enlarged}" @keydown.left.prevent="navigate(-1)" @keydown.right.prevent="navigate(1)">
   <div class="stagehead flex items-center justify-between">
