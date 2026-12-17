@@ -32,6 +32,21 @@ export function element(e){
     default:return false
   }
 }
+export function canPersist(d,k){
+  if(!Object.hasOwn(d.state||{},k))return false
+  for(const list of Object.values(d.actions||{})){
+    if(!Array.isArray(list))return false
+    if(list.some(a=>(a?.daily&&['done','streak','best'].includes(k))||(a?.pulseMs&&a.target===k)))return false
+  }
+  return true
+}
+export function setPersistent(d,k,enabled){
+  const keys=new Set(d.persist)
+  if(enabled&&canPersist(d,k))keys.add(k)
+  else keys.delete(k)
+  if(keys.size)d.persist=[...keys]
+  else delete d.persist
+}
 export function validLayout(d,values){
   if(!record(d)||d.engine!=='layout-v1'||!text(d.id,32)||!text(d.title,18)||d.title.startsWith(' ')||
      !integer(d.version,1,65535)||size(d)>8192)return false
@@ -46,6 +61,8 @@ export function validLayout(d,values){
     used.add(f.key)
   }
   if(!Object.entries(state).every(([k,v])=>key(k)&&integer(v)))return false
+  if('persist'in d&&(!Array.isArray(d.persist)||d.persist.length>16||
+    new Set(d.persist).size!==d.persist.length||!d.persist.every(k=>key(k)&&canPersist(d,k))))return false
   return Object.entries(actions).every(([event,list])=>['onClick','onNewDay'].includes(event)&&
     Array.isArray(list)&&list.length<=16&&list.every(a=>record(a)&&key(a.target)&&Object.hasOwn(state,a.target)&&
     (!('daily'in a)||(a.daily===true&&event==='onClick'&&list.length===1&&a.type==='toggle'&&a.target==='done'&&Object.hasOwn(state,'streak')&&Object.hasOwn(state,'best')))&&

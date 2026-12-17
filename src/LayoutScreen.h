@@ -1,6 +1,7 @@
 #pragma once
 #include "LayoutStore.h"
 #include "HabitStore.h"
+#include "CounterStore.h"
 #include "Display.h"
 #include "RandomUtils.h"
 #include "TimeService.h"
@@ -32,6 +33,7 @@ class Screen {
   Habit habit;
   bool daily=false;
   bool habitError=false;
+  bool counterError=false,loadError=false;
   const char* owner=nullptr;
   uint32_t expires[16]={};
   void syncHabit() {
@@ -109,6 +111,7 @@ class Screen {
   }
   void run(const char* event)
   {
+    bool changed=false;
     for (JsonObjectConst a:def["actions"][event].as<JsonArrayConst>()) {
       const char* target=a["target"];
       int i=slot(target);
@@ -138,7 +141,15 @@ class Screen {
       if (type=="decrement") value=state[i]-value;
       if (type=="toggle") value=!state[i];
       if (type=="reset") value=def["state"][target].as<int>();
-      state[i]=constrain(value,-999999L,999999L);
+      const int next=constrain(value,-999999L,999999L);
+      if (next!=state[i] && owner && retained(def,target)) changed=true;
+      state[i]=next;
+    }
+    // Commit once per event, even when several selected values changed.
+    if (owner && !loadError && def["persist"].size() &&
+        (changed || counterError || !strcmp(event,"onNewDay"))) {
+      counterError=!saveCounters(owner,def,state,day);
+      dirty=true;
     }
   }
   static uint16_t color(const String& c)
@@ -242,7 +253,9 @@ public:
       habitError=daily && owner && !habitRecord(owner,habit,false);
       int i=0;
       for (auto p:def["state"].as<JsonObjectConst>()) state[i++]=p.value().as<int>();
-      initialized=true;
+      counterError=loadError=owner && !loadCounters(owner,def,state,day);
+      if (daily && day) syncHabit();
+      initialized=!loadError;
     }
     refresh();
   }
@@ -258,10 +271,11 @@ public:
     if (synced) {
       localtime_r(&now,&clock);
       int today=Community::dayNumber(clock.tm_year+1900,clock.tm_mon+1,clock.tm_mday);
-      if (day && day!=today) run("onNewDay");
       if (today!=day) {
+        const bool rollover=day!=0;
         day=today;
-        if(daily) syncHabit();
+        if (rollover && def["actions"]["onNewDay"].size()) run("onNewDay");
+        if (daily) syncHabit();
       }
     }
     int index=0;
@@ -290,9 +304,9 @@ public:
     tft.setTextWrap(false);
     tft.fillScreen(colors[0]);
     for (JsonObjectConst e:elements) draw(e);
-    if (daily && (habitError || !synced)) {
+    if (counterError || (daily && (habitError || !synced))) {
       tft.fillRect(0,0,128,24,colors[0]);
-      line(habitError?"Speicherfehler":"Warte auf Uhr",8,1,habitError?3:2);
+      line(habitError||counterError?"Speicherfehler":"Warte auf Uhr",8,1,habitError||counterError?3:2);
     }
     tft.setTextWrap(true);
   }

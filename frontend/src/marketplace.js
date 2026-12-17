@@ -62,6 +62,7 @@ export function hint(c){
   switch(c.engine){
     case 'layout-v1':
       if(c.definition.actions?.onClick?.some(a=>a.daily))return 'Flamme: aktuelle Serie. Pokal: Rekord. Erneut tippen macht den heutigen Haken rückgängig. Nur installierte Tracker speichern auf dem Gerät.'
+      if(c.definition.persist?.length)return 'Nach Neustart gespeichert · '+c.definition.persist.join(', ')+'. Die Vorschau bleibt temporär.'
       return c.definition.actions?.onClick?'Tippen führt die Klickaktion aus. Zähler laufen im RAM.':'Layout mit dynamischen Werten.'
     case 'interval-v1':return 'Tippen startet oder pausiert die wiederholte Folge.'
     case 'stopwatch-v1':return 'Tippen startet oder pausiert. Deaktivieren und speichern setzt zurück.'

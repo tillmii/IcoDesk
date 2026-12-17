@@ -78,11 +78,24 @@ inline bool valid(JsonObjectConst def, JsonObjectConst values=JsonObjectConst())
     if (matches!=1) return false;
   }
   for (auto pair:state) if (!key(pair.key().c_str()) || !integer(pair.value(),-999999,999999)) return false;
+  auto persist=def["persist"].as<JsonArrayConst>();
+  if ((def.containsKey("persist") && persist.isNull()) || persist.size()>16) return false;
+  for (JsonVariantConst v:persist) {
+    const char* name=v.as<const char*>();
+    if (!text(v,20) || !key(name) || !state.containsKey(name)) return false;
+    int matches=0;
+    for (JsonVariantConst k:persist) if (k==name) ++matches;
+    if (matches!=1) return false;
+  }
   for (auto pair:actions) {
     auto event=pair.key().c_str();
     auto list=pair.value().as<JsonArrayConst>();
     if ((strcmp(event,"onClick") && strcmp(event,"onNewDay")) || list.isNull() || list.size()>16) return false;
     for (JsonObjectConst a:list) {
+      for (JsonVariantConst k:persist) {
+        if (a.containsKey("pulseMs") && k==a["target"]) return false;
+        if (a["daily"]==true && (k=="done" || k=="streak" || k=="best")) return false;
+      }
       auto t=a["type"];
       if(a.containsKey("daily") && (a["daily"]!=true || strcmp(event,"onClick") || t!="toggle" ||
           a["target"]!="done" || !state.containsKey("streak") || !state.containsKey("best") || list.size()!=1)) return false;

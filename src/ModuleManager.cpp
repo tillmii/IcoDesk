@@ -247,6 +247,7 @@ void update()
   {
     // The old JSON storage was just replaced. Restore the index without rendering it.
     finishTrial(false);
+    Layout::collectCounters(ConfigManager::current());
     pinVisible = false;
     previewColors(nullptr);
     setenv("TZ", ConfigManager::current()["timezone"].as<const char*>(), 1);

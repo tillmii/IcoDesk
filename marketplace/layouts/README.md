@@ -61,8 +61,17 @@ State is a map of initial integers. Actions onClick and onNewDay hold ordered
 lists of up to 16 operations per event. Use set, increment, decrement with
 a target and integer or token value, or toggle and reset with a target.
 Numbers are bounded to ±999999. The day change is checked when displayed.
-By default each enabled instance keeps its own state in RAM. Rebooting, disabling or
-removing a module resets its state. Backups preserve settings and templates.
+By default each enabled instance keeps its own state in RAM. Starting with
+0.11.0, add `"persist": ["count"]` alongside `"state": {"count": 0}` to
+retain a counter. Use unique state keys, excluding pulse targets and the
+three counters managed by daily actions. The editor offers **Nach Neustart
+behalten** for each eligible counter.
+
+An installed copy writes changed values together after an event. They survive
+reboots and disabling the module. A missed day triggers onNewDay once when
+the module is next shown with a synchronized clock. Removing the instance
+discards its counters. Backups and exports include the selection and starting
+values. Live values stay on the device. Trials and editor previews use RAM.
 
 Firmware 0.9.1 adds two optional action fields. A set operation with
 `pulseMs` (100 to 60000) reverts to the initial value after the delay.

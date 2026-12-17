@@ -7,6 +7,23 @@ import {trialEntry} from '../src/trial.js'
 import {readBackup} from '../src/backup.js'
 import defaults from '../src/config.json' with {type:'json'}
 import catalog from '../src/catalog.json' with {type:'json'}
+import {canPersist,setPersistent} from '../src/layout.js'
+
+test('persistence is optional and excludes pulses and unknown or repeated keys',()=>{
+  const d=structuredClone(layouts.find(p=>p.config.definition.id==='counter').config.definition)
+  assert.equal(d.persist,undefined)
+  setPersistent(d,'count',true)
+  assert.deepEqual(d.persist,['count'])
+  assert(validLayout(d))
+  assert.deepEqual(trialEntry(layoutPackage(d)).config.definition.persist,['count'])
+  for(const persist of [null,'count',['count','count'],['missing'],[3]])assert(!validLayout({...d,persist}))
+  d.actions.onClick=[{type:'set',target:'count',value:1,pulseMs:500}]
+  assert(!canPersist(d,'count'))
+  assert(!validLayout(d))
+  setPersistent(d,'count',false)
+  assert(!('persist'in d))
+  assert(validLayout(d))
+})
 
 test('one copy of each layout survives save, reload, portable backup and trial',async()=>{
   const modules=layouts.map(p=>createInstance(p,[]))

@@ -1,8 +1,22 @@
 <script setup>
-defineProps(['m'])
+import {canPersist,setPersistent} from './layout.js'
+const props=defineProps(['m'])
+function remember(key,checked){
+  const c=props.m.config
+  // Expanded copies may share a cached template. Only edit this instance.
+  c.definition={...c.definition}
+  setPersistent(c.definition,key,checked)
+}
 </script>
 <template>
   <label>Titel<input v-model="m.config.title" required maxlength="18"></label>
+  <template v-if="m.config.definition&&!m.config.definition.release">
+    <template v-for="(_,key) in m.config.definition.state" :key="key">
+      <label v-if="canPersist(m.config.definition,key)">{{key}} nach Neustart behalten
+        <input type="checkbox" :checked="m.config.definition.persist?.includes(key)" @change="remember(key,$event.target.checked)">
+      </label>
+    </template>
+  </template>
   <label v-for="f in m.config.definition?.settings" :key="f.key">{{f.label}}
     <select v-if="f.type==='select'" v-model="m.config.values[f.key]">
       <option v-for="v in f.options" :key="v">{{v}}</option>

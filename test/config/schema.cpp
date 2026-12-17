@@ -2,6 +2,7 @@
 #include "ConfigSchema.h"
 #include "Habit.h"
 #include "HabitStore.h"
+#include "CounterStore.h"
 #include <vector>
 #include "Trial.h"
 #include "modules/WeatherData.h"
@@ -36,6 +37,29 @@ struct MemoryPreferences {
 
 int main()
 {
+  {
+    DynamicJsonDocument def(4096),saved(1536);
+    std::ifstream file("marketplace/layouts/counter.json");
+    assert(!deserializeJson(def,file));
+    def["state"]["temp"]=5;
+    auto keys=def.createNestedArray("persist");
+    keys.add("count");
+    auto layout=def.as<JsonObjectConst>();
+    assert(Layout::valid(layout));
+    int before[]={42,19},after[]={0,5},day=0;
+    Layout::snapshotCounters(saved,layout,before,700000);
+    assert(saved["values"].size()==1);
+    assert(Layout::restoreCounters(layout,saved.as<JsonObjectConst>(),after,day));
+    assert(after[0]==42 && after[1]==5 && day==0);
+    keys.add("count");
+    assert(!Layout::valid(layout));
+    keys[1]="missing";
+    assert(!Layout::valid(layout));
+    keys.remove(1);
+    def["actions"]["onClick"][0]["type"]="set";
+    def["actions"]["onClick"][0]["pulseMs"]=100;
+    assert(!Layout::valid(layout));
+  }
   {
     MemoryPreferences store;
     DynamicJsonDocument config(1024);

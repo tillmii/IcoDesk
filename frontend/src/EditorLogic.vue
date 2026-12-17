@@ -1,9 +1,13 @@
 <script setup>
-import {ref,computed} from 'vue'
+import {ref,computed,watch} from 'vue'
+import {canPersist,setPersistent} from './layout.js'
 const props=defineProps(['doc'])
 const name=ref(''),kind=ref('number'),event=ref('onClick')
 const kinds={number:'Zahl',text:'Text',checkbox:'Schalter',color:'Farbe',select:'Auswahl',date:'Datum',time:'Uhrzeit',state:'Zähler'}
 const names=computed(()=>Object.keys(props.doc.state||{}))
+watch(()=>props.doc.actions,()=>{
+  for(const k of props.doc.persist||[])if(!canPersist(props.doc,k))setPersistent(props.doc,k,false)
+},{deep:true})
 const free=computed(()=>/^[A-Za-z][A-Za-z0-9_]{0,19}$/.test(name.value)&&!['constructor','prototype'].includes(name.value)&&
   (kind.value==='state'?names.value.length<16&&!names.value.includes(name.value):
     (props.doc.settings||[]).length<12&&!props.doc.settings?.some(f=>f.key===name.value)))
@@ -35,7 +39,7 @@ function options(f,v){
 }
 </script>
 <template>
-<p>Optionen erscheinen später in der Modulverwaltung. Zähler speichern Zahlen im RAM.</p>
+<p>Optionen erscheinen später in der Modulverwaltung. Nur installierte Module speichern Zähler auf dem Gerät.</p>
 <label>Typ<select v-model="kind"><option v-for="(label,k) in kinds" :value="k" :key="k">{{label}}</option></select></label>
 <label>Schlüssel<input v-model="name" maxlength="20" placeholder="z. B. punkte"></label>
 <p v-if="name&&!free">Freien Namen mit Buchstaben, Ziffern und _ wählen oder Platz schaffen.</p>
@@ -56,9 +60,15 @@ function options(f,v){
   </label>
   <button @click="doc.settings.splice(i,1)">Option entfernen</button>
 </details>
-<div v-for="k in names" :key="k" class="inline">
+<div v-for="k in names" :key="k">
+  <div class="inline">
   <label>{{k}}<input type="number" v-model.number="doc.state[k]" aria-label="Startwert"></label>
-  <button :disabled="Object.values(doc.actions||{}).some(list=>list.some(a=>a.target===k))" :aria-label="k+' entfernen'" @click="delete doc.state[k]"><Icon name="trash" size="15"/></button>
+  <button :disabled="Object.values(doc.actions||{}).some(list=>list.some(a=>a.target===k))" :aria-label="k+' entfernen'" @click="setPersistent(doc,k,false);delete doc.state[k]"><Icon name="trash" size="15"/></button>
+  </div>
+  <label v-if="canPersist(doc,k)">Nach Neustart behalten
+    <input type="checkbox" :aria-label="k+' nach Neustart behalten'" :checked="doc.persist?.includes(k)" @change="setPersistent(doc,k,$event.target.checked)">
+  </label>
+  <small v-else>{{doc.actions?.onClick?.some(a=>a.daily)&&['done','best','streak'].includes(k)?'Automatisch als Tagesziel gespeichert':'Puls bleibt temporär'}}</small>
 </div>
 <template v-if="names.length">
   <h3>Aktionen</h3>
